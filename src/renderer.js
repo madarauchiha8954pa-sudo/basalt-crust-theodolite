@@ -200,6 +200,9 @@ export class Renderer {
       const blockState = state.polarityBlockStates[block.id];
       context.save();
       context.translate(blockState.x, blockState.y);
+      context.translate(block.width * 0.5, block.height * 0.5);
+      context.rotate((blockState.orientation * Math.PI) / 180);
+      context.translate(-block.width * 0.5, -block.height * 0.5);
       context.fillStyle = block.polarity === "positive"
         ? level.palette.lavaLight
         : level.palette.wallDark;
@@ -347,11 +350,24 @@ export class Renderer {
         return;
       }
       context.strokeStyle = level.palette.lavaLight;
+      const stable = state.bridgeStates[viaduct.chasmId] === "stable";
+      context.strokeStyle = stable
+        ? level.palette.lavaLight
+        : level.palette.lava;
       context.lineWidth = 5;
       context.beginPath();
       context.moveTo(viaduct.start.x, viaduct.start.y);
       context.lineTo(viaduct.end.x, viaduct.end.y);
       context.stroke();
+      context.fillStyle = stable
+        ? level.palette.lavaLight
+        : level.palette.lava;
+      context.font = "700 14px system-ui";
+      context.fillText(
+        stable ? "STABLE" : "UNSTABLE",
+        (viaduct.start.x + viaduct.end.x) * 0.5 - 35,
+        (viaduct.start.y + viaduct.end.y) * 0.5 - 12,
+      );
     });
   }
 
@@ -367,6 +383,7 @@ export class Renderer {
     context.fillText("Press 1, 2, or 3 to change level", 48, 112);
     context.fillText("WASD/Arrows — Move | E/Enter — Interact", 48, 136);
     context.fillText("C — Preview viaduct | B — Confirm viaduct", 48, 160);
+    context.fillText("Selected block — Q/R — Rotate | E — Release", 48, 184);
   }
 
   drawAssemblyOrientation(level, state) {

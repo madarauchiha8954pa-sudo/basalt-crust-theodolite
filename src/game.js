@@ -29,10 +29,21 @@ export class Game {
       selectedPolarityBlockId: null,
       polarityFeedback: "",
       activatedPolarityBridges: new Set(),
+      bridgeStates: Object.fromEntries(
+        LEVELS.flatMap((level) => level.viaducts).map((viaduct) => [
+          viaduct.chasmId,
+          "unstable",
+        ]),
+      ),
       polarityBlockStates: Object.fromEntries(
         LEVELS.flatMap((level) => level.polarityBlocks).map((block) => [
           block.id,
-          { x: block.x, y: block.y, polarity: block.polarity },
+          {
+            x: block.x,
+            y: block.y,
+            polarity: block.polarity,
+            orientation: block.orientation,
+          },
         ]),
       ),
       assemblyStates: Object.fromEntries(
@@ -91,9 +102,14 @@ export class Game {
       this.state.prompt = null;
     }
     if (this.input.consumePressed("e") || this.input.consumePressed("enter")) {
-      this.interact(level);
+      if (this.state.selectedPolarityBlockId) {
+        this.state.selectedPolarityBlockId = null;
+        this.state.polarityFeedback = "Polarity block released.";
+      } else {
+        this.interact(level);
+      }
     }
-    this.updatePolarityBridgeContacts(level);
+    this.updatePolarityBridgeStabilization(level);
     this.state.elapsed += deltaSeconds;
     player.animationPhase += deltaSeconds * 2;
   }
@@ -149,6 +165,16 @@ export class Game {
     if (this.input.isPressed("arrowdown") || this.input.isPressed("s")) {
       nextY += movement;
     }
+    if (this.input.consumePressed("q")) {
+      block.orientation = this.normalizeAngle(block.orientation - 90);
+      this.state.polarityFeedback =
+        `${blockDefinition.polarity} block orientation ${block.orientation}°`;
+    }
+    if (this.input.consumePressed("r")) {
+      block.orientation = this.normalizeAngle(block.orientation + 90);
+      this.state.polarityFeedback =
+        `${blockDefinition.polarity} block orientation ${block.orientation}°`;
+    }
     nextX = Math.max(
       level.worldBounds.left,
       Math.min(level.worldBounds.right - blockDefinition.width, nextX),
@@ -163,9 +189,12 @@ export class Game {
       width: blockDefinition.width,
       height: blockDefinition.height,
     };
-    const blockedByRegion = level.restrictedRegions.some((region) =>
-      this.rectsOverlap(proposed, region),
-    );
+    const blockedByRegion = level.restrictedRegions.some((region) => {
+      if (region.id === blockDefinition.bridgeId) {
+        return false;
+      }
+      return this.rectsOverlap(proposed, region);
+    });
     const blockedByBlock = level.polarityBlocks.some((otherBlock) => {
       if (otherBlock.id === blockDefinition.id) {
         return false;
@@ -193,16 +222,15 @@ export class Game {
     );
   }
 
-  rectsContact(a, b, tolerance = 10) {
-    return (
-      a.x <= b.x + b.width + tolerance &&
-      a.x + a.width + tolerance >= b.x &&
-      a.y <= b.y + b.height + tolerance &&
-      a.y + a.height + tolerance >= b.y
-    );
+  normalizeAngle(angle) {
+    return ((angle % 360) + 360) % 360;
   }
 
-  updatePolarityBridgeContacts(level) {
+  angleDifference(a, b) {
+    return Math.abs(((a - b + 540) % 360) - 180);
+  }
+
+  updatePolarityBridgeStabilization(level) {
     level.viaducts.forEach((viaduct) => {
       const positive = level.polarityBlocks.find(
         (block) => block.bridgeId === viaduct.chasmId && block.polarity === "positive",
@@ -215,30 +243,52 @@ export class Game {
       }
       const positiveState = this.state.polarityBlockStates[positive.id];
       const negativeState = this.state.polarityBlockStates[negative.id];
-      const contact = this.rectsContact(
-        {
-          x: positiveState.x,
-          y: positiveState.y,
-          width: positive.width,
-          height: positive.height,
-        },
-        {
-          x: negativeState.x,
-          y: negativeState.y,
-          width: negative.width,
-          height: negative.height,
-        },
-      );
-      if (contact) {
+      const positiveAtStart =
+        Math.hypot(
+          positiveState.x - viaduct.requiredStart.x,
+          positiveState.y - viaduct.requiredStart.y,
+        ) <= viaduct.endpointTolerance;
+      const negativeAtEnd =
+        Math.hypot(
+          negativeState.x - viaduct.requiredEnd.x,
+          negativeState.y - viaduct.requiredEnd.y,
+        ) <= viaduct.endpointTolerance;
+      const positiveOriented =
+        this.angleDifference(
+          positiveState.orientation,
+          positive.correctOrientation,
+        ) <= 5;
+      const negativeOriented =
+        this.angleDifference(
+          negativeState.orientation,
+          negative.correctOrientation,
+        ) <= 5;
+      const stable =
+        this.state.viaductConfirmed.has(viaduct.id) &&
+        positiveAtStart &&
+        negativeAtEnd &&
+        positiveOriented &&
+        negativeOriented &&
+        positive.polarity === "positive" &&
+        negative.polarity === "negative" &&
+        positive.bridgeId === viaduct.chasmId &&
+        negative.bridgeId === viaduct.chasmId;
+
+      this.state.bridgeStates[viaduct.chasmId] = stable
+        ? "stable"
+        : "unstable";
+      if (stable) {
         this.state.activatedPolarityBridges.add(viaduct.chasmId);
         this.state.completedBridges.add(viaduct.chasmId);
-        this.state.polarityFeedback = "OPPOSITE POLARITY CONTACT — Bridge activated";
-      } else if (this.state.activatedPolarityBridges.has(viaduct.chasmId)) {
+        this.state.polarityFeedback =
+          "OPPOSITE POLARITY PAIR — Bridge stabilized";
+      } else {
         this.state.activatedPolarityBridges.delete(viaduct.chasmId);
-        if (!this.state.viaductConfirmed.has(viaduct.id)) {
-          this.state.completedBridges.delete(viaduct.chasmId);
+        this.state.completedBridges.delete(viaduct.chasmId);
+        if (this.state.viaductConfirmed.has(viaduct.id)) {
+          this.state.polarityFeedback =
+            "BRIDGE UNSTABLE — Endpoint/orientation mismatch";
         }
-        this.state.polarityFeedback = "POLARITY CONTACT LOST — Bridge deactivated";
       }
     });
   }
@@ -440,7 +490,7 @@ export class Game {
       return;
     }
     this.state.viaductConfirmed.add(viaduct.id);
-    this.state.completedBridges.add(viaduct.chasmId);
+    this.state.bridgeStates[viaduct.chasmId] = "unstable";
     this.state.viaductPreview = null;
     this.state.viaductFeedback = "LASER VIADUCT CONSTRUCTED";
   }
@@ -480,6 +530,12 @@ export class Game {
     const playerTop = nextY - 96;
     const blockedByRegion = level.restrictedRegions.some((region) => {
       if (region.type === "bridge" && this.state.completedBridges.has(region.id)) {
+        return false;
+      }
+      if (
+        region.type === "bridge" &&
+        this.state.bridgeStates[region.id] === "stable"
+      ) {
         return false;
       }
       const horizontalOverlap =
