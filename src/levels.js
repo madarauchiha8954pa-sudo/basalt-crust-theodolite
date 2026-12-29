@@ -29,6 +29,10 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "block-1", x: 610, y: 475, type: "block", prompt: "E — Inspect basalt block" }),
       Object.freeze({ id: "bridge-block-1", x: 735, y: 475, type: "bridge-block", targetRegion: "bridge-1", prompt: "E — Complete incomplete bridge" }),
     ]),
+    polarityBlocks: Object.freeze([
+      Object.freeze({ id: "positive-1", polarity: "positive", x: 350, y: 475, width: 48, height: 48, bridgeId: "bridge-1" }),
+      Object.freeze({ id: "negative-1", polarity: "negative", x: 660, y: 475, width: 48, height: 48, bridgeId: "bridge-1" }),
+    ]),
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-1-a", name: "Transit Scope A", x: 210, y: 475, type: "assembly", prompt: "E — Control Transit Scope A" }),
       Object.freeze({ id: "assembly-1-b", name: "Transit Scope B", x: 825, y: 475, type: "assembly", prompt: "E — Control Transit Scope B" }),
@@ -82,6 +86,10 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "block-2", x: 525, y: 475, type: "block", prompt: "E — Inspect basalt block" }),
       Object.freeze({ id: "bridge-block-2", x: 555, y: 475, type: "bridge-block", targetRegion: "bridge-2", prompt: "E — Complete incomplete bridge" }),
     ]),
+    polarityBlocks: Object.freeze([
+      Object.freeze({ id: "positive-2", polarity: "positive", x: 470, y: 475, width: 48, height: 48, bridgeId: "bridge-2" }),
+      Object.freeze({ id: "negative-2", polarity: "negative", x: 730, y: 475, width: 48, height: 48, bridgeId: "bridge-2" }),
+    ]),
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-2-a", name: "Transit Scope C", x: 180, y: 475, type: "assembly", prompt: "E — Control Transit Scope C" }),
       Object.freeze({ id: "assembly-2-b", name: "Transit Scope D", x: 780, y: 475, type: "assembly", prompt: "E — Control Transit Scope D" }),
@@ -134,6 +142,10 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "equipment-3", x: 180, y: 475, type: "equipment", prompt: "E — Activate survey equipment" }),
       Object.freeze({ id: "block-3", x: 455, y: 475, type: "block", prompt: "E — Inspect basalt block" }),
       Object.freeze({ id: "bridge-block-3", x: 515, y: 475, type: "bridge-block", targetRegion: "bridge-3", prompt: "E — Complete incomplete bridge" }),
+    ]),
+    polarityBlocks: Object.freeze([
+      Object.freeze({ id: "positive-3", polarity: "positive", x: 430, y: 475, width: 48, height: 48, bridgeId: "bridge-3" }),
+      Object.freeze({ id: "negative-3", polarity: "negative", x: 790, y: 475, width: 48, height: 48, bridgeId: "bridge-3" }),
     ]),
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-3-a", name: "Transit Scope E", x: 160, y: 475, type: "assembly", prompt: "E — Control Transit Scope E" }),

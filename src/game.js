@@ -26,6 +26,15 @@ export class Game {
       equipmentActivated: new Set(),
       inspectedBlocks: new Set(),
       completedBridges: new Set(),
+      selectedPolarityBlockId: null,
+      polarityFeedback: "",
+      activatedPolarityBridges: new Set(),
+      polarityBlockStates: Object.fromEntries(
+        LEVELS.flatMap((level) => level.polarityBlocks).map((block) => [
+          block.id,
+          { x: block.x, y: block.y, polarity: block.polarity },
+        ]),
+      ),
       assemblyStates: Object.fromEntries(
         LEVELS.flatMap((level) => level.assemblies).map((assembly) => [
           assembly.id,
@@ -72,7 +81,11 @@ export class Game {
       });
     }
     if (!this.state.selectedAssemblyId) {
-      this.updatePlayerMovement(deltaSeconds, level, player);
+      if (this.state.selectedPolarityBlockId) {
+        this.updateSelectedBlock(deltaSeconds, level);
+      } else {
+        this.updatePlayerMovement(deltaSeconds, level, player);
+      }
       this.updatePrompt(level);
     } else {
       this.state.prompt = null;
@@ -80,6 +93,7 @@ export class Game {
     if (this.input.consumePressed("e") || this.input.consumePressed("enter")) {
       this.interact(level);
     }
+    this.updatePolarityBridgeContacts(level);
     this.state.elapsed += deltaSeconds;
     player.animationPhase += deltaSeconds * 2;
   }
@@ -109,6 +123,124 @@ export class Game {
       player.x = nextX;
       player.y = nextY;
     }
+  }
+
+  updateSelectedBlock(deltaSeconds, level) {
+    const blockDefinition = level.polarityBlocks.find(
+      (candidate) => candidate.id === this.state.selectedPolarityBlockId,
+    );
+    if (!blockDefinition) {
+      this.state.selectedPolarityBlockId = null;
+      return;
+    }
+    const block = this.state.polarityBlockStates[blockDefinition.id];
+    const movement = 150 * deltaSeconds;
+    let nextX = block.x;
+    let nextY = block.y;
+    if (this.input.isPressed("arrowleft") || this.input.isPressed("a")) {
+      nextX -= movement;
+    }
+    if (this.input.isPressed("arrowright") || this.input.isPressed("d")) {
+      nextX += movement;
+    }
+    if (this.input.isPressed("arrowup") || this.input.isPressed("w")) {
+      nextY -= movement;
+    }
+    if (this.input.isPressed("arrowdown") || this.input.isPressed("s")) {
+      nextY += movement;
+    }
+    nextX = Math.max(
+      level.worldBounds.left,
+      Math.min(level.worldBounds.right - blockDefinition.width, nextX),
+    );
+    nextY = Math.max(
+      180,
+      Math.min(GAME_CONFIG.height - blockDefinition.height, nextY),
+    );
+    const proposed = {
+      x: nextX,
+      y: nextY,
+      width: blockDefinition.width,
+      height: blockDefinition.height,
+    };
+    const blockedByRegion = level.restrictedRegions.some((region) =>
+      this.rectsOverlap(proposed, region),
+    );
+    const blockedByBlock = level.polarityBlocks.some((otherBlock) => {
+      if (otherBlock.id === blockDefinition.id) {
+        return false;
+      }
+      const otherState = this.state.polarityBlockStates[otherBlock.id];
+      return this.rectsOverlap(proposed, {
+        x: otherState.x,
+        y: otherState.y,
+        width: otherBlock.width,
+        height: otherBlock.height,
+      });
+    });
+    if (!blockedByRegion && !blockedByBlock) {
+      block.x = nextX;
+      block.y = nextY;
+    }
+  }
+
+  rectsOverlap(a, b) {
+    return (
+      a.x < b.x + (b.width ?? 0) &&
+      a.x + (a.width ?? 0) > b.x &&
+      a.y < b.y + (b.height ?? 0) &&
+      a.y + (a.height ?? 0) > b.y
+    );
+  }
+
+  rectsContact(a, b, tolerance = 10) {
+    return (
+      a.x <= b.x + b.width + tolerance &&
+      a.x + a.width + tolerance >= b.x &&
+      a.y <= b.y + b.height + tolerance &&
+      a.y + a.height + tolerance >= b.y
+    );
+  }
+
+  updatePolarityBridgeContacts(level) {
+    level.viaducts.forEach((viaduct) => {
+      const positive = level.polarityBlocks.find(
+        (block) => block.bridgeId === viaduct.chasmId && block.polarity === "positive",
+      );
+      const negative = level.polarityBlocks.find(
+        (block) => block.bridgeId === viaduct.chasmId && block.polarity === "negative",
+      );
+      if (!positive || !negative) {
+        return;
+      }
+      const positiveState = this.state.polarityBlockStates[positive.id];
+      const negativeState = this.state.polarityBlockStates[negative.id];
+      const contact = this.rectsContact(
+        {
+          x: positiveState.x,
+          y: positiveState.y,
+          width: positive.width,
+          height: positive.height,
+        },
+        {
+          x: negativeState.x,
+          y: negativeState.y,
+          width: negative.width,
+          height: negative.height,
+        },
+      );
+      if (contact) {
+        this.state.activatedPolarityBridges.add(viaduct.chasmId);
+        this.state.completedBridges.add(viaduct.chasmId);
+        this.state.polarityFeedback = "OPPOSITE POLARITY CONTACT — Bridge activated";
+      } else if (this.state.activatedPolarityBridges.has(viaduct.chasmId)) {
+        this.state.activatedPolarityBridges.delete(viaduct.chasmId);
+        if (!this.state.viaductConfirmed.has(viaduct.id)) {
+          this.state.completedBridges.delete(viaduct.chasmId);
+        }
+        this.state.polarityFeedback = "POLARITY CONTACT LOST — Bridge deactivated";
+      }
+    });
   }
 
   updateAssemblyControls(deltaSeconds, assemblyId) {
@@ -363,7 +495,17 @@ export class Game {
 
   updatePrompt(level) {
     const player = this.state.objects.player;
-    const candidates = [...level.interactables, ...level.assemblies];
+    const candidates = [
+      ...level.interactables,
+      ...level.assemblies,
+      ...level.polarityBlocks.map((block) => ({
+        id: block.id,
+        x: this.state.polarityBlockStates[block.id].x,
+        y: this.state.polarityBlockStates[block.id].y,
+        type: "polarity-block",
+        prompt: `E — ${block.polarity === "positive" ? "Positive" : "Negative"} block`,
+      })),
+    ];
     const nearest = candidates
       .map((interactable) => ({
         interactable,
@@ -386,12 +528,25 @@ export class Game {
       this.state.inspectedBlocks.add(interactable.id);
       this.state.lastInteraction = "Basalt block inspected.";
     } else if (interactable.type === "bridge-block") {
+      if (level.viaducts.some((viaduct) => viaduct.chasmId === interactable.targetRegion)) {
+        this.state.polarityFeedback =
+          "Requires opposite polarity block contact.";
+        return;
+      }
       this.state.completedBridges.add(interactable.targetRegion);
       this.state.lastInteraction = "Incomplete bridge completed.";
     } else if (interactable.type === "assembly") {
       this.state.selectedAssemblyId = interactable.id;
       this.state.prompt = null;
       this.state.lastInteraction = `${interactable.name} selected.`;
+    } else if (interactable.type === "polarity-block") {
+      if (this.state.selectedPolarityBlockId === interactable.id) {
+        this.state.selectedPolarityBlockId = null;
+        this.state.polarityFeedback = "Polarity block released.";
+      } else {
+        this.state.selectedPolarityBlockId = interactable.id;
+        this.state.polarityFeedback = "Polarity block selected — move with WASD/Arrows.";
+      }
     }
   }
 }

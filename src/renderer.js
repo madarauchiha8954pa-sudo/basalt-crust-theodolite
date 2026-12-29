@@ -188,6 +188,33 @@ export class Renderer {
           : level.palette.wallDark;
         context.fillRect(-24, -48, 48, 48);
       }
+
+      context.restore();
+    });
+  }
+
+  drawPolarityBlocks(level, state) {
+    const context = this.context;
+    level.polarityBlocks.forEach((block) => {
+      const selected = state.selectedPolarityBlockId === block.id;
+      const blockState = state.polarityBlockStates[block.id];
+      context.save();
+      context.translate(blockState.x, blockState.y);
+      context.fillStyle = block.polarity === "positive"
+        ? level.palette.lavaLight
+        : level.palette.wallDark;
+      context.fillRect(0, 0, block.width, block.height);
+      context.strokeStyle = selected
+        ? level.palette.lavaLight
+        : level.palette.accent;
+      context.lineWidth = selected ? 5 : 3;
+      context.strokeRect(0, 0, block.width, block.height);
+      context.fillStyle = block.polarity === "positive"
+        ? level.palette.lava
+        : level.palette.lavaLight;
+      context.font = "700 28px system-ui";
+      context.textAlign = "center";
+      context.fillText(block.polarity === "positive" ? "+" : "-", block.width * 0.5, 34);
       context.restore();
     });
   }
@@ -381,6 +408,18 @@ export class Renderer {
     context.fillText(state.sightFeedback, 64, 228);
   }
 
+  drawPolarityFeedback(state) {
+    if (!state.polarityFeedback) {
+      return;
+    }
+    const context = this.context;
+    context.fillStyle = "rgba(0, 0, 0, 0.82)";
+    context.fillRect(48, 294, 620, 38);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 18px system-ui";
+    context.fillText(state.polarityFeedback, 64, 320);
+  }
+
   drawViaductFeedback(state) {
     if (!state.viaductFeedback) {
       return;
@@ -427,6 +466,7 @@ export class Renderer {
     this.drawBoundaries(level);
     this.drawObjects(state);
     this.drawInteractables(level, state);
+    this.drawPolarityBlocks(level, state);
     this.drawAssemblies(level, state);
     this.drawAlignmentTargets(level, state);
     this.drawSightLines(level, state);
@@ -438,5 +478,6 @@ export class Renderer {
     this.drawAssemblyControls(state);
     this.drawSightingFeedback(state);
     this.drawViaductFeedback(state);
+    this.drawPolarityFeedback(state);
   }
 }
