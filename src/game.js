@@ -28,6 +28,8 @@ export class Game {
       progressionFeedback: "",
       level2Completed: false,
       level3Completed: false,
+      finalDestinationUnlocked: false,
+      constructionWindowRemaining: 0,
       routeOrderFeedback: "",
       viaductPreview: null,
       viaductFeedback: "",
@@ -125,8 +127,9 @@ export class Game {
       )
     ) {
       this.state.level3Completed = true;
+      this.state.finalDestinationUnlocked = true;
       this.state.progressionFeedback =
-        "LEVEL 3 COMPLETE — Network stabilized";
+        "LEVEL 3 COMPLETE — Final destination unlocked";
     }
   }
 
@@ -202,9 +205,23 @@ export class Game {
   }
 
   safeConstructionInterval(level) {
-    return level.vents.every(
+    const allInactive = level.vents.every(
       (vent) => this.state.ventStates[vent.id].phase === "inactive",
     );
+    if (allInactive) {
+      const remaining = level.vents.reduce(
+        (minimum, vent) =>
+          Math.min(
+            minimum,
+            this.state.ventStates[vent.id].phaseRemaining,
+          ),
+        Infinity,
+      );
+      this.state.constructionWindowRemaining = remaining;
+    } else {
+      this.state.constructionWindowRemaining = 0;
+    }
+    return allInactive;
   }
 
   checkVentHazards(level, player) {
@@ -229,6 +246,20 @@ export class Game {
       player.x = level.startX;
       player.y = GAME_CONFIG.height * 0.66;
       this.state.ventFeedback = "VENT HAZARD — Player reset to level start";
+      if (this.state.selectedAssemblyId) {
+        const assemblyState =
+          this.state.assemblyStates[this.state.selectedAssemblyId];
+        assemblyState.crustingIntensity = Math.min(
+          100,
+          assemblyState.crustingIntensity + 15,
+        );
+        assemblyState.functionality = Math.max(
+          25,
+          100 - assemblyState.crustingIntensity * 0.75,
+        );
+        this.state.maintenanceFeedback =
+          "VENT HAZARD — Selected assembly crusting increased";
+      }
     }
   }
 

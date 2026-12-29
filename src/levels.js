@@ -174,8 +174,8 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "negative-3-b", polarity: "negative", orientation: 180, correctOrientation: 180, x: 1190, y: 475, width: 48, height: 48, bridgeId: "bridge-3-b" }),
     ]),
     vents: Object.freeze([
-      Object.freeze({ id: "vent-3-a", x: 300, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 1 }),
-      Object.freeze({ id: "vent-3-b", x: 850, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 5 }),
+      Object.freeze({ id: "vent-3-a", x: 300, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 1, moving: true, moveRange: 70, moveSpeed: 35, movementOffset: 0 }),
+      Object.freeze({ id: "vent-3-b", x: 850, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 1, moving: true, moveRange: 70, moveSpeed: 35, movementOffset: Math.PI }),
     ]),
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-3-a", name: "Transit Scope E", x: 160, y: 475, type: "assembly", prompt: "E — Control Transit Scope E" }),
@@ -208,6 +208,7 @@ export const LEVELS = Object.freeze([
       }),
     ]),
     resourceLimit: Object.freeze({ positive: 2, negative: 2 }),
+    finalDestination: Object.freeze({ x: 1200, y: 475, radius: 34 }),
     formations: Object.freeze(["stalactite", "stalactite", "column", "stalactite"]),
   }),
 ]);

@@ -575,38 +575,6 @@ export class Renderer {
     if (!level.largeNetwork) {
       return;
     }
-
-    drawRoutePlanner(level, state) {
-      if (!level.largeNetwork) {
-        return;
-      }
-      const context = this.context;
-      const primaryStable =
-        state.bridgeStates["bridge-3"] === "stable";
-      const secondaryStable =
-        state.bridgeStates["bridge-3-b"] === "stable";
-      context.fillStyle = "rgba(0, 0, 0, 0.72)";
-      context.fillRect(910, 470, 322, 92);
-      context.fillStyle = GAME_CONFIG.text;
-      context.font = "700 16px system-ui";
-      context.fillText("ROUTE PLANNER", 926, 497);
-      context.font = "600 14px system-ui";
-      context.fillText(
-        `Primary route ${primaryStable ? "STABLE" : "UNSTABLE"}`,
-        926,
-        520,
-      );
-      context.fillText(
-        `Secondary route ${secondaryStable ? "STABLE" : "UNSTABLE"}`,
-        926,
-        537,
-      );
-      context.fillText(
-        `Resources +${state.resourceCounters.positive} -${state.resourceCounters.negative}`,
-        926,
-        554,
-      );
-    }
     const context = this.context;
     const lockedCount = level.assemblies.filter(
       (assembly) => state.assemblyStates[assembly.id].locked,
@@ -639,6 +607,87 @@ export class Renderer {
       926,
       458,
     );
+  }
+
+  drawRoutePlanner(level, state) {
+    if (!level.largeNetwork) {
+      return;
+    }
+    const context = this.context;
+    const primaryStable =
+      state.bridgeStates["bridge-3"] === "stable";
+    const secondaryStable =
+      state.bridgeStates["bridge-3-b"] === "stable";
+    context.fillStyle = "rgba(0, 0, 0, 0.72)";
+    context.fillRect(910, 470, 322, 92);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 16px system-ui";
+    context.fillText("ROUTE PLANNER", 926, 497);
+    context.font = "600 14px system-ui";
+    context.fillText(
+      `Primary route ${primaryStable ? "STABLE" : "UNSTABLE"}`,
+      926,
+      520,
+    );
+    context.fillText(
+      `Secondary route ${secondaryStable ? "STABLE" : "UNSTABLE"}`,
+      926,
+      537,
+    );
+    context.fillText(
+      `Resources +${state.resourceCounters.positive} -${state.resourceCounters.negative}`,
+      926,
+      554,
+    );
+  }
+
+  drawConstructionWindow(level, state) {
+    if (!level.largeNetwork) {
+      return;
+    }
+    const context = this.context;
+    const active = state.constructionWindowRemaining > 0;
+    context.fillStyle = "rgba(0, 0, 0, 0.72)";
+    context.fillRect(910, 570, 322, 62);
+    context.fillStyle = active
+      ? level.palette.lavaLight
+      : level.palette.lava;
+    context.font = "700 16px system-ui";
+    context.fillText(
+      active
+        ? `CONSTRUCTION WINDOW ${state.constructionWindowRemaining.toFixed(1)}s`
+        : "CONSTRUCTION WINDOW CLOSED",
+      926,
+      597,
+    );
+    context.font = "600 14px system-ui";
+    context.fillText("All vents inactive required", 926, 619);
+  }
+
+  drawFinalDestination(level, state) {
+    if (!level.finalDestination || !state.finalDestinationUnlocked) {
+      return;
+    }
+    const context = this.context;
+    const destination = level.finalDestination;
+    context.save();
+    context.translate(destination.x, destination.y);
+    context.strokeStyle = level.palette.lavaLight;
+    context.lineWidth = 6;
+    context.beginPath();
+    context.arc(0, 0, destination.radius, 0, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = level.palette.lavaLight;
+    context.globalAlpha = 0.35;
+    context.beginPath();
+    context.arc(0, 0, destination.radius - 8, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 14px system-ui";
+    context.textAlign = "center";
+    context.fillText("FINAL DESTINATION", 0, -destination.radius - 12);
+    context.restore();
   }
 
   drawPolarityFeedback(state) {
@@ -713,6 +762,8 @@ export class Renderer {
     this.drawLevel2ObjectiveStatus(level, state);
     this.drawLevel3ObjectiveStatus(level, state);
     this.drawRoutePlanner(level, state);
+    this.drawConstructionWindow(level, state);
+    this.drawFinalDestination(level, state);
     this.drawInteractionPrompt(state);
     this.drawAssemblyControls(state);
     this.drawSightingFeedback(state);
