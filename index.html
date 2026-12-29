@@ -8,6 +8,13 @@
     <link rel="stylesheet" href="./style.css">
   </head>
   <body>
+    <section id="main-menu" class="screen-overlay">
+      <div class="menu-panel">
+        <h1>BASALT-CRUST THEODOLITE</h1>
+        <p>Volcanic survey and bridge-construction simulator</p>
+        <button id="start-game" type="button">Start Game</button>
+      </div>
+    </section>
     <main class="game-shell" aria-label="Basalt-Crust Theodolite game">
       <canvas
         id="game-canvas"
@@ -19,6 +26,24 @@
         Initializing game canvas.
       </p>
     </main>
+    <aside id="hud" class="hud" aria-label="Game status">
+      <div><strong>Objectives</strong><span id="objective-status">Tutorial alignment and bridge</span></div>
+      <div><strong>Resources</strong><span id="resource-status">+3 / -3</span></div>
+      <div><strong>Theodolites</strong><span id="theodolite-status">Ready</span></div>
+    </aside>
+    <section id="pause-screen" class="screen-overlay hidden" aria-label="Paused">
+      <div class="menu-panel">
+        <h2>Game Paused</h2>
+        <button id="resume-game" type="button">Resume</button>
+      </div>
+    </section>
+    <section id="victory-screen" class="screen-overlay hidden" aria-label="Victory">
+      <div class="menu-panel">
+        <h2>Final Destination Reached</h2>
+        <p>All volcanic routes stabilized.</p>
+        <button id="restart-game" type="button">Restart</button>
+      </div>
+    </section>
     <script type="module" src="./game.js"></script>
   </body>
 </html>

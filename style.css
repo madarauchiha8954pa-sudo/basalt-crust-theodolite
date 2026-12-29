@@ -43,6 +43,63 @@ body {
   box-shadow: 0 18px 70px rgb(0 0 0 / 65%);
 }
 
+.screen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgb(10 8 6 / 88%);
+}
+
+.screen-overlay.hidden {
+  display: none;
+}
+
+.menu-panel {
+  width: min(90vw, 520px);
+  padding: 32px;
+  text-align: center;
+  border: 1px solid #806448;
+  background: #241d17;
+  box-shadow: 0 18px 70px rgb(0 0 0 / 65%);
+}
+
+.menu-panel h1,
+.menu-panel h2 {
+  margin-top: 0;
+  color: #f4e4c1;
+}
+
+.menu-panel button {
+  padding: 12px 24px;
+  color: #241d17;
+  font-weight: 700;
+  border: 0;
+  background: #d2a85b;
+  cursor: pointer;
+}
+
+.hud {
+  position: fixed;
+  z-index: 10;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  gap: 6px;
+  width: 220px;
+  padding: 10px;
+  color: #f4e4c1;
+  font-size: 12px;
+  background: rgb(20 16 12 / 82%);
+  border: 1px solid #806448;
+}
+
+.hud div {
+  display: grid;
+  gap: 2px;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
