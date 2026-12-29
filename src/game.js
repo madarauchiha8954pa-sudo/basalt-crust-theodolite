@@ -29,6 +29,11 @@ export class Game {
       selectedPolarityBlockId: null,
       polarityFeedback: "",
       activatedPolarityBridges: new Set(),
+      resourceCounters: {
+        positive: 3,
+        negative: 3,
+      },
+      consumedPolarityResources: new Set(),
       bridgeStates: Object.fromEntries(
         LEVELS.flatMap((level) => level.viaducts).map((viaduct) => [
           viaduct.chasmId,
@@ -273,11 +278,23 @@ export class Game {
         negative.polarity === "negative" &&
         positive.bridgeId === viaduct.chasmId &&
         negative.bridgeId === viaduct.chasmId;
+      const alreadyConsumed =
+        this.state.consumedPolarityResources.has(viaduct.id);
+      const resourcesAvailable =
+        this.state.resourceCounters.positive >= 1 &&
+        this.state.resourceCounters.negative >= 1;
+      const constructionAllowed =
+        stable && (alreadyConsumed || resourcesAvailable);
 
-      this.state.bridgeStates[viaduct.chasmId] = stable
+      this.state.bridgeStates[viaduct.chasmId] = constructionAllowed
         ? "stable"
         : "unstable";
-      if (stable) {
+      if (constructionAllowed) {
+        if (!alreadyConsumed) {
+          this.state.resourceCounters.positive -= 1;
+          this.state.resourceCounters.negative -= 1;
+          this.state.consumedPolarityResources.add(viaduct.id);
+        }
         this.state.activatedPolarityBridges.add(viaduct.chasmId);
         this.state.completedBridges.add(viaduct.chasmId);
         this.state.polarityFeedback =
@@ -285,7 +302,15 @@ export class Game {
       } else {
         this.state.activatedPolarityBridges.delete(viaduct.chasmId);
         this.state.completedBridges.delete(viaduct.chasmId);
-        if (this.state.viaductConfirmed.has(viaduct.id)) {
+        if (
+          this.state.viaductConfirmed.has(viaduct.id) &&
+          stable &&
+          !resourcesAvailable &&
+          !alreadyConsumed
+        ) {
+          this.state.polarityFeedback =
+            "INSUFFICIENT POLARITY RESOURCE — Construction blocked";
+        } else if (this.state.viaductConfirmed.has(viaduct.id)) {
           this.state.polarityFeedback =
             "BRIDGE UNSTABLE — Endpoint/orientation mismatch";
         }

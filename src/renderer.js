@@ -412,6 +412,27 @@ export class Renderer {
     });
   }
 
+  drawResourceCounters(state) {
+    const context = this.context;
+    const panelX = 910;
+    context.fillStyle = "rgba(0, 0, 0, 0.72)";
+    context.fillRect(panelX, 210, 322, 74);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 16px system-ui";
+    context.fillText("POLARITY RESOURCES", panelX + 16, 237);
+    context.font = "600 18px system-ui";
+    context.fillText(
+      `Positive: ${state.resourceCounters.positive}`,
+      panelX + 16,
+      266,
+    );
+    context.fillText(
+      `Negative: ${state.resourceCounters.negative}`,
+      panelX + 170,
+      266,
+    );
+  }
+
   drawSightingFeedback(state) {
     if (!state.sightFeedback) {
       return;
@@ -491,6 +512,7 @@ export class Renderer {
     this.drawConfirmedViaducts(level, state);
     this.drawInterface(level);
     this.drawAssemblyOrientation(level, state);
+    this.drawResourceCounters(state);
     this.drawInteractionPrompt(state);
     this.drawAssemblyControls(state);
     this.drawSightingFeedback(state);
