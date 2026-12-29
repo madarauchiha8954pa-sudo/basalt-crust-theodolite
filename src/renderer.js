@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from "./config.js";
+import { LEVELS } from "./levels.js";
 
 export class Renderer {
   constructor(canvas) {
@@ -17,14 +18,14 @@ export class Renderer {
     this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
-  drawBackground() {
+  drawBackground(level) {
     const context = this.context;
     const { width, height } = GAME_CONFIG;
 
-    context.fillStyle = GAME_CONFIG.background;
+    context.fillStyle = level.palette.background;
     context.fillRect(0, 0, width, height);
 
-    context.fillStyle = "#5a4635";
+    context.fillStyle = level.palette.accent;
     context.globalAlpha = 0.35;
     context.beginPath();
     context.arc(width * 0.82, height * 0.18, 82, 0, Math.PI * 2);
@@ -32,11 +33,11 @@ export class Renderer {
     context.globalAlpha = 1;
   }
 
-  drawForeground() {
+  drawForeground(level) {
     const context = this.context;
     const { width, height } = GAME_CONFIG;
 
-    context.fillStyle = GAME_CONFIG.crust;
+    context.fillStyle = level.palette.wall;
     context.beginPath();
     context.moveTo(0, height * 0.72);
     context.lineTo(width * 0.18, height * 0.64);
@@ -49,8 +50,98 @@ export class Renderer {
     context.closePath();
     context.fill();
 
-    context.fillStyle = GAME_CONFIG.basalt;
+    context.fillStyle = level.palette.wallDark;
+    context.beginPath();
+    context.moveTo(0, 0);
+    context.lineTo(width * 0.12, 0);
+    context.lineTo(width * 0.09, height * 0.22);
+    context.lineTo(width * 0.13, height * 0.38);
+    context.lineTo(width * 0.06, height * 0.55);
+    context.lineTo(0, height * 0.62);
+    context.closePath();
+    context.fill();
+
+    context.beginPath();
+    context.moveTo(width, 0);
+    context.lineTo(width * 0.88, 0);
+    context.lineTo(width * 0.91, height * 0.24);
+    context.lineTo(width * 0.87, height * 0.41);
+    context.lineTo(width * 0.94, height * 0.57);
+    context.lineTo(width, height * 0.63);
+    context.closePath();
+    context.fill();
+
+    context.fillStyle = level.palette.basalt;
     context.fillRect(0, height * 0.84, width, height * 0.16);
+
+    this.drawFormations(level);
+  }
+
+  drawFormations(level) {
+    const context = this.context;
+    const { height } = GAME_CONFIG;
+    const spacing = 1280 / level.formations.length;
+
+    level.formations.forEach((formation, index) => {
+      const x = spacing * index + spacing * 0.5;
+      context.fillStyle = level.palette.wallDark;
+      if (formation === "stalactite") {
+        context.beginPath();
+        context.moveTo(x - 34, 0);
+        context.lineTo(x + 34, 0);
+        context.lineTo(x, height * 0.16 + (index % 2) * 28);
+        context.closePath();
+        context.fill();
+      } else {
+        context.fillRect(x - 30, height * 0.45, 60, height * 0.39);
+        context.beginPath();
+        context.moveTo(x - 30, height * 0.45);
+        context.lineTo(x + 30, height * 0.45);
+        context.lineTo(x, height * 0.36);
+        context.closePath();
+        context.fill();
+      }
+    });
+  }
+
+  drawRestrictedRegions(level) {
+    const context = this.context;
+    level.restrictedRegions.forEach((region) => {
+      context.fillStyle = region.type === "lava"
+        ? level.palette.lava
+        : level.palette.wallDark;
+      context.fillRect(region.x, region.y, region.width, region.height);
+
+      if (region.type === "lava") {
+        context.fillStyle = level.palette.lavaLight;
+        context.globalAlpha = 0.65;
+        context.fillRect(region.x + 8, region.y + 8, region.width - 16, 12);
+        context.globalAlpha = 1;
+      } else {
+        context.fillStyle = level.palette.background;
+        context.fillRect(region.x + 10, region.y, region.width - 20, region.height);
+      }
+    });
+  }
+
+  drawSafePlatforms(level) {
+    const context = this.context;
+    level.safePlatforms.forEach((platform) => {
+      context.fillStyle = level.palette.platform;
+      context.fillRect(platform.x, platform.y, platform.width, platform.height);
+      context.fillStyle = level.palette.accent;
+      context.globalAlpha = 0.45;
+      context.fillRect(platform.x, platform.y, platform.width, 4);
+      context.globalAlpha = 1;
+    });
+  }
+
+  drawBoundaries(level) {
+    const context = this.context;
+    const { height } = GAME_CONFIG;
+    context.fillStyle = level.palette.accent;
+    context.fillRect(level.worldBounds.left, 0, 8, height);
+    context.fillRect(level.worldBounds.right - 8, 0, 8, height);
   }
 
   drawObjects(state) {
@@ -69,21 +160,27 @@ export class Renderer {
     context.restore();
   }
 
-  drawInterface() {
+  drawInterface(level) {
     const context = this.context;
 
     context.fillStyle = GAME_CONFIG.text;
     context.font = "700 28px system-ui";
     context.fillText("BASALT-CRUST THEODOLITE", 48, 58);
     context.font = "400 18px system-ui";
-    context.fillText("Phase 2 — Canvas rendering and game loop", 48, 88);
+    context.fillText(level.name, 48, 88);
+    context.font = "400 16px system-ui";
+    context.fillText("Press 1, 2, or 3 to change level", 48, 112);
   }
 
   drawGame(state) {
+    const level = LEVELS[state.levelIndex];
     this.clear();
-    this.drawBackground();
-    this.drawForeground();
+    this.drawBackground(level);
+    this.drawForeground(level);
+    this.drawRestrictedRegions(level);
+    this.drawSafePlatforms(level);
+    this.drawBoundaries(level);
     this.drawObjects(state);
-    this.drawInterface();
+    this.drawInterface(level);
   }
 }
