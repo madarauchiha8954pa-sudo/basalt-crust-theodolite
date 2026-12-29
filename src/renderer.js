@@ -575,6 +575,38 @@ export class Renderer {
     if (!level.largeNetwork) {
       return;
     }
+
+    drawRoutePlanner(level, state) {
+      if (!level.largeNetwork) {
+        return;
+      }
+      const context = this.context;
+      const primaryStable =
+        state.bridgeStates["bridge-3"] === "stable";
+      const secondaryStable =
+        state.bridgeStates["bridge-3-b"] === "stable";
+      context.fillStyle = "rgba(0, 0, 0, 0.72)";
+      context.fillRect(910, 470, 322, 92);
+      context.fillStyle = GAME_CONFIG.text;
+      context.font = "700 16px system-ui";
+      context.fillText("ROUTE PLANNER", 926, 497);
+      context.font = "600 14px system-ui";
+      context.fillText(
+        `Primary route ${primaryStable ? "STABLE" : "UNSTABLE"}`,
+        926,
+        520,
+      );
+      context.fillText(
+        `Secondary route ${secondaryStable ? "STABLE" : "UNSTABLE"}`,
+        926,
+        537,
+      );
+      context.fillText(
+        `Resources +${state.resourceCounters.positive} -${state.resourceCounters.negative}`,
+        926,
+        554,
+      );
+    }
     const context = this.context;
     const lockedCount = level.assemblies.filter(
       (assembly) => state.assemblyStates[assembly.id].locked,
@@ -680,6 +712,7 @@ export class Renderer {
     this.drawResourceCounters(state);
     this.drawLevel2ObjectiveStatus(level, state);
     this.drawLevel3ObjectiveStatus(level, state);
+    this.drawRoutePlanner(level, state);
     this.drawInteractionPrompt(state);
     this.drawAssemblyControls(state);
     this.drawSightingFeedback(state);

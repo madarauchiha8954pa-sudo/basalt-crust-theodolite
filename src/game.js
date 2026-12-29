@@ -28,6 +28,7 @@ export class Game {
       progressionFeedback: "",
       level2Completed: false,
       level3Completed: false,
+      routeOrderFeedback: "",
       viaductPreview: null,
       viaductFeedback: "",
       viaductConfirmed: new Set(),
@@ -98,6 +99,16 @@ export class Game {
       ),
       elapsed: 0,
     };
+  }
+
+  routeOrderAllowsConstruction(level, viaduct) {
+    if (!level.largeNetwork) {
+      return true;
+    }
+    if (viaduct.chasmId === "bridge-3-b") {
+      return this.state.bridgeStates["bridge-3"] === "stable";
+    }
+    return true;
   }
 
   updateLevel3Completion(level) {
@@ -465,6 +476,7 @@ export class Game {
       const constructionAllowed =
         stable &&
         this.safeConstructionInterval(level) &&
+        this.routeOrderAllowsConstruction(level, viaduct) &&
         (alreadyConsumed || resourcesAvailable);
 
       this.state.bridgeStates[viaduct.chasmId] = constructionAllowed
@@ -480,10 +492,19 @@ export class Game {
         this.state.completedBridges.add(viaduct.chasmId);
         this.state.polarityFeedback =
           "OPPOSITE POLARITY PAIR — Bridge stabilized";
+        this.state.routeOrderFeedback =
+          `${viaduct.id} stabilized — Route order valid`;
       } else {
         this.state.activatedPolarityBridges.delete(viaduct.chasmId);
         this.state.completedBridges.delete(viaduct.chasmId);
         if (
+          this.state.viaductConfirmed.has(viaduct.id) &&
+          stable &&
+          !this.routeOrderAllowsConstruction(level, viaduct)
+        ) {
+          this.state.routeOrderFeedback =
+            "ROUTE ORDER BLOCKED — Stabilize primary bridge first";
+        } else if (
           this.state.viaductConfirmed.has(viaduct.id) &&
           stable &&
           !this.safeConstructionInterval(level)
@@ -677,6 +698,7 @@ export class Game {
     this.state.maintenanceFeedback = "";
     this.state.ventFeedback = "";
     this.state.progressionFeedback = "";
+    this.state.routeOrderFeedback = "";
     this.state.viaductPreview = null;
     this.state.viaductFeedback = "";
     this.state.viaductIndex = 0;
