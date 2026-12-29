@@ -20,6 +20,7 @@ export class Game {
       selectedAssemblyId: null,
       lastInteraction: "",
       sightFeedback: "",
+      maintenanceFeedback: "",
       viaductPreview: null,
       viaductFeedback: "",
       viaductConfirmed: new Set(),
@@ -63,6 +64,9 @@ export class Game {
             targetHitId: null,
             angleReached: false,
             locked: false,
+            crustingIntensity: 0,
+            functionality: 100,
+            maintenanceCount: 0,
           },
         ]),
       ),
@@ -82,10 +86,16 @@ export class Game {
     const selectedAssemblyId = this.state.selectedAssemblyId;
     if (selectedAssemblyId) {
       this.updateAssemblyControls(deltaSeconds, selectedAssemblyId);
+      if (this.input.consumePressed("m")) {
+        this.performMaintenance(selectedAssemblyId);
+      }
       if (this.input.consumePressed("escape")) {
         this.state.selectedAssemblyId = null;
         this.state.sightFeedback = "";
       }
+      level.assemblies.forEach((assembly) => {
+        this.updateCrusting(deltaSeconds, assembly.id);
+      });
       if (this.input.consumePressed("c")) {
         this.previewViaduct(level);
       }
@@ -320,6 +330,7 @@ export class Game {
 
   updateAssemblyControls(deltaSeconds, assemblyId) {
     const assemblyState = this.state.assemblyStates[assemblyId];
+    const functionalityMultiplier = assemblyState.functionality / 100;
     const horizontalInput =
       (this.input.isPressed("arrowright") || this.input.isPressed("d") ? 1 : 0) -
       (this.input.isPressed("arrowleft") || this.input.isPressed("a") ? 1 : 0);
@@ -328,11 +339,19 @@ export class Game {
       (this.input.isPressed("arrowdown") || this.input.isPressed("s") ? 1 : 0);
     assemblyState.horizontalRotation = Math.max(
       -180,
-      Math.min(180, assemblyState.horizontalRotation + horizontalInput * 60 * deltaSeconds),
+      Math.min(
+        180,
+        assemblyState.horizontalRotation +
+          horizontalInput * 60 * deltaSeconds * functionalityMultiplier,
+      ),
     );
     assemblyState.verticalRotation = Math.max(
       -90,
-      Math.min(90, assemblyState.verticalRotation + verticalInput * 45 * deltaSeconds),
+      Math.min(
+        90,
+        assemblyState.verticalRotation +
+          verticalInput * 45 * deltaSeconds * functionalityMultiplier,
+      ),
     );
     assemblyState.alignment = Math.max(
       0,
@@ -340,6 +359,30 @@ export class Game {
         (Math.abs(assemblyState.horizontalRotation) / 180) * 50 -
         (Math.abs(assemblyState.verticalRotation) / 90) * 50,
     );
+  }
+
+  updateCrusting(deltaSeconds, assemblyId) {
+    const assemblyState = this.state.assemblyStates[assemblyId];
+    assemblyState.crustingIntensity = Math.min(
+      100,
+      assemblyState.crustingIntensity + deltaSeconds * 0.5,
+    );
+    assemblyState.functionality = Math.max(
+      25,
+      100 - assemblyState.crustingIntensity * 0.75,
+    );
+  }
+
+  performMaintenance(assemblyId) {
+    const assemblyState = this.state.assemblyStates[assemblyId];
+    assemblyState.crustingIntensity = 0;
+    assemblyState.functionality = 100;
+    assemblyState.maintenanceCount += 1;
+    const assembly = LEVELS[this.state.levelIndex].assemblies.find(
+      (candidate) => candidate.id === assemblyId,
+    );
+    this.state.maintenanceFeedback =
+      `${assembly ? assembly.name : "Assembly"} — MAINTENANCE COMPLETE`;
   }
 
   updateSight(assembly, level) {
@@ -425,6 +468,7 @@ export class Game {
     this.state.prompt = null;
     this.state.selectedAssemblyId = null;
     this.state.sightFeedback = "";
+    this.state.maintenanceFeedback = "";
     this.state.viaductPreview = null;
     this.state.viaductFeedback = "";
   }

@@ -261,6 +261,14 @@ export class Renderer {
         ? level.palette.lavaLight
         : level.palette.accent;
       context.fillRect(-3, -102, 6, 18);
+      context.globalAlpha = Math.min(0.85, assemblyState.crustingIntensity / 100);
+      context.fillStyle = level.palette.wallDark;
+      context.beginPath();
+      context.arc(-28, -82, 10 + assemblyState.crustingIntensity * 0.04, 0, Math.PI * 2);
+      context.arc(26, -72, 8 + assemblyState.crustingIntensity * 0.03, 0, Math.PI * 2);
+      context.fill();
+      context.fillRect(-42, -70, 84, 6);
+      context.globalAlpha = 1;
       context.restore();
     });
   }
@@ -390,7 +398,7 @@ export class Renderer {
     const context = this.context;
     const panelX = 910;
     context.fillStyle = "rgba(0, 0, 0, 0.72)";
-    context.fillRect(panelX, 48, 322, 146);
+    context.fillRect(panelX, 48, 322, 220);
     context.fillStyle = GAME_CONFIG.text;
     context.font = "700 16px system-ui";
     context.fillText("ASSEMBLY ORIENTATION", panelX + 16, 75);
@@ -398,16 +406,27 @@ export class Renderer {
     level.assemblies.forEach((assembly, index) => {
       const assemblyState = state.assemblyStates[assembly.id];
       const selected = state.selectedAssemblyId === assembly.id;
+      const lineOffset = index * 68;
       context.fillStyle = selected ? level.palette.lavaLight : GAME_CONFIG.text;
       context.fillText(
         `${assembly.name}: H ${assemblyState.horizontalRotation.toFixed(0)}° V ${assemblyState.verticalRotation.toFixed(0)}°`,
         panelX + 16,
-        102 + index * 34,
+        102 + lineOffset,
       );
       context.fillText(
         `Alignment ${assemblyState.alignment.toFixed(0)}%`,
         panelX + 16,
-        119 + index * 34,
+        119 + lineOffset,
+      );
+      context.fillText(
+        `Crusting ${assemblyState.crustingIntensity.toFixed(0)}%`,
+        panelX + 16,
+        136 + lineOffset,
+      );
+      context.fillText(
+        `Functionality ${assemblyState.functionality.toFixed(0)}%`,
+        panelX + 16,
+        153 + lineOffset,
       );
     });
   }
@@ -416,26 +435,38 @@ export class Renderer {
     const context = this.context;
     const panelX = 910;
     context.fillStyle = "rgba(0, 0, 0, 0.72)";
-    context.fillRect(panelX, 210, 322, 74);
+    context.fillRect(panelX, 286, 322, 74);
     context.fillStyle = GAME_CONFIG.text;
     context.font = "700 16px system-ui";
-    context.fillText("POLARITY RESOURCES", panelX + 16, 237);
+    context.fillText("POLARITY RESOURCES", panelX + 16, 313);
     context.font = "600 18px system-ui";
     context.fillText(
       `Positive: ${state.resourceCounters.positive}`,
       panelX + 16,
-      266,
+      342,
     );
     context.fillText(
       `Negative: ${state.resourceCounters.negative}`,
       panelX + 170,
-      266,
+      342,
     );
   }
 
   drawSightingFeedback(state) {
     if (!state.sightFeedback) {
       return;
+    }
+
+    drawMaintenanceFeedback(state) {
+      if (!state.maintenanceFeedback) {
+        return;
+      }
+      const context = this.context;
+      context.fillStyle = "rgba(0, 0, 0, 0.82)";
+      context.fillRect(48, 340, 620, 38);
+      context.fillStyle = GAME_CONFIG.text;
+      context.font = "700 18px system-ui";
+      context.fillText(state.maintenanceFeedback, 64, 366);
     }
 
     const context = this.context;
@@ -492,6 +523,7 @@ export class Renderer {
     context.fillStyle = GAME_CONFIG.text;
     context.font = "600 18px system-ui";
     context.fillText("A/D or Left/Right — H | W/S or Up/Down — V | Esc — Exit", 64, 182);
+    context.fillText("M — Maintenance", 64, 204);
   }
 
   drawGame(state) {
@@ -516,6 +548,7 @@ export class Renderer {
     this.drawInteractionPrompt(state);
     this.drawAssemblyControls(state);
     this.drawSightingFeedback(state);
+    this.drawMaintenanceFeedback(state);
     this.drawViaductFeedback(state);
     this.drawPolarityFeedback(state);
   }
