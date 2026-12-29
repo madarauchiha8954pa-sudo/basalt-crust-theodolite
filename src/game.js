@@ -19,6 +19,7 @@ export class Game {
       prompt: null,
       selectedAssemblyId: null,
       lastInteraction: "",
+      sightFeedback: "",
       equipmentActivated: new Set(),
       inspectedBlocks: new Set(),
       completedBridges: new Set(),
@@ -29,6 +30,11 @@ export class Game {
             horizontalRotation: 0,
             verticalRotation: 0,
             alignment: 100,
+            sightDirection: { x: 1, y: 0 },
+            sightEnd: { x: 0, y: 0 },
+            targetHitId: null,
+            angleReached: false,
+            locked: false,
           },
         ]),
       ),
@@ -50,7 +56,11 @@ export class Game {
       this.updateAssemblyControls(deltaSeconds, selectedAssemblyId);
       if (this.input.consumePressed("escape")) {
         this.state.selectedAssemblyId = null;
+        this.state.sightFeedback = "";
       }
+      level.assemblies.forEach((assembly) => {
+        this.updateSight(assembly, level);
+      });
     }
     if (!this.state.selectedAssemblyId) {
       this.updatePlayerMovement(deltaSeconds, level, player);
@@ -98,8 +108,8 @@ export class Game {
       (this.input.isPressed("arrowright") || this.input.isPressed("d") ? 1 : 0) -
       (this.input.isPressed("arrowleft") || this.input.isPressed("a") ? 1 : 0);
     const verticalInput =
-      (this.input.isPressed("arrowdown") || this.input.isPressed("s") ? 1 : 0) -
-      (this.input.isPressed("arrowup") || this.input.isPressed("w") ? 1 : 0);
+      (this.input.isPressed("arrowup") || this.input.isPressed("w") ? 1 : 0) -
+      (this.input.isPressed("arrowdown") || this.input.isPressed("s") ? 1 : 0);
     assemblyState.horizontalRotation = Math.max(
       -180,
       Math.min(180, assemblyState.horizontalRotation + horizontalInput * 60 * deltaSeconds),
@@ -116,6 +126,81 @@ export class Game {
     );
   }
 
+  updateSight(assembly, level) {
+    const assemblyState = this.state.assemblyStates[assembly.id];
+    const horizontalRadians = (assemblyState.horizontalRotation * Math.PI) / 180;
+    const verticalRadians = (assemblyState.verticalRotation * Math.PI) / 180;
+    const direction = {
+      x: Math.cos(horizontalRadians) * Math.cos(verticalRadians),
+      y:
+        Math.sin(horizontalRadians) * Math.cos(verticalRadians) -
+        Math.sin(verticalRadians),
+    };
+    const directionLength = Math.hypot(direction.x, direction.y);
+    direction.x /= directionLength;
+    direction.y /= directionLength;
+    const origin = { x: assembly.x, y: assembly.y - 58 };
+    const range = 1400;
+    let nearestDistance = range;
+    let targetHitId = null;
+
+    level.alignmentTargets
+      .filter((target) => target.assemblyId === assembly.id)
+      .forEach((target) => {
+        const offsetX = target.x - origin.x;
+        const offsetY = target.y - origin.y;
+        const projection =
+          offsetX * direction.x + offsetY * direction.y;
+        const closestX = origin.x + direction.x * projection;
+        const closestY = origin.y + direction.y * projection;
+        const distanceToLine = Math.hypot(
+          target.x - closestX,
+          target.y - closestY,
+        );
+        if (projection >= 0 && distanceToLine <= target.radius) {
+          const halfChord = Math.sqrt(
+            Math.max(0, target.radius ** 2 - distanceToLine ** 2),
+          );
+          const hitDistance = projection - halfChord;
+          if (hitDistance >= 0 && hitDistance < nearestDistance) {
+            nearestDistance = hitDistance;
+            targetHitId = target.id;
+          }
+        }
+      });
+
+    assemblyState.sightDirection = direction;
+    assemblyState.sightEnd = {
+      x: origin.x + direction.x * nearestDistance,
+      y: origin.y + direction.y * nearestDistance,
+    };
+    assemblyState.targetHitId = targetHitId;
+
+    const target = level.alignmentTargets.find(
+      (candidate) => candidate.assemblyId === assembly.id,
+    );
+    const horizontalError = target
+      ? Math.abs(
+          ((assemblyState.horizontalRotation - target.requiredH + 540) % 360) - 180,
+        )
+      : Infinity;
+    const verticalError = target
+      ? Math.abs(assemblyState.verticalRotation - target.requiredV)
+      : Infinity;
+    assemblyState.angleReached =
+      target &&
+      horizontalError <= target.tolerance &&
+      verticalError <= target.tolerance;
+    assemblyState.locked = Boolean(assemblyState.angleReached && targetHitId);
+    if (assemblyState.locked) {
+      this.state.sightFeedback = `${assembly.name} — ALIGNMENT LOCKED`;
+    } else if (assemblyState.angleReached) {
+      this.state.sightFeedback = `${assembly.name} — REQUIRED ANGLE REACHED`;
+    } else if (this.state.selectedAssemblyId === assembly.id) {
+      this.state.sightFeedback = `${assembly.name} — H error ${horizontalError.toFixed(1)}° | V error ${verticalError.toFixed(1)}°`;
+    }
+  }
+
   switchLevel(levelIndex) {
     const level = LEVELS[levelIndex];
     this.state.levelIndex = levelIndex;
@@ -123,6 +208,7 @@ export class Game {
     this.state.objects.player.y = GAME_CONFIG.height * 0.66;
     this.state.prompt = null;
     this.state.selectedAssemblyId = null;
+    this.state.sightFeedback = "";
   }
 
   canMoveTo(nextX, nextY, level) {

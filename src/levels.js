@@ -33,6 +33,10 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "assembly-1-a", name: "Transit Scope A", x: 210, y: 475, type: "assembly", prompt: "E — Control Transit Scope A" }),
       Object.freeze({ id: "assembly-1-b", name: "Transit Scope B", x: 825, y: 475, type: "assembly", prompt: "E — Control Transit Scope B" }),
     ]),
+    alignmentTargets: Object.freeze([
+      Object.freeze({ id: "target-1-a", assemblyId: "assembly-1-a", x: 1100, y: 250, radius: 28, requiredH: 0, requiredV: 10.6, tolerance: 3 }),
+      Object.freeze({ id: "target-1-b", assemblyId: "assembly-1-b", x: 400, y: 180, radius: 28, requiredH: 180, requiredV: 29.2, tolerance: 3 }),
+    ]),
     formations: Object.freeze(["stalactite", "column", "stalactite"]),
   }),
   Object.freeze({
@@ -71,6 +75,10 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "assembly-2-a", name: "Transit Scope C", x: 180, y: 475, type: "assembly", prompt: "E — Control Transit Scope C" }),
       Object.freeze({ id: "assembly-2-b", name: "Transit Scope D", x: 780, y: 475, type: "assembly", prompt: "E — Control Transit Scope D" }),
     ]),
+    alignmentTargets: Object.freeze([
+      Object.freeze({ id: "target-2-a", assemblyId: "assembly-2-a", x: 1120, y: 160, radius: 28, requiredH: 0, requiredV: 15.3, tolerance: 3 }),
+      Object.freeze({ id: "target-2-b", assemblyId: "assembly-2-b", x: 300, y: 220, radius: 28, requiredH: 180, requiredV: 22.3, tolerance: 3 }),
+    ]),
     formations: Object.freeze(["column", "stalactite", "column", "stalactite"]),
   }),
   Object.freeze({
@@ -108,6 +116,10 @@ export const LEVELS = Object.freeze([
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-3-a", name: "Transit Scope E", x: 160, y: 475, type: "assembly", prompt: "E — Control Transit Scope E" }),
       Object.freeze({ id: "assembly-3-b", name: "Transit Scope F", x: 760, y: 475, type: "assembly", prompt: "E — Control Transit Scope F" }),
+    ]),
+    alignmentTargets: Object.freeze([
+      Object.freeze({ id: "target-3-a", assemblyId: "assembly-3-a", x: 1100, y: 220, radius: 28, requiredH: 0, requiredV: 11.8, tolerance: 3 }),
+      Object.freeze({ id: "target-3-b", assemblyId: "assembly-3-b", x: 350, y: 180, radius: 28, requiredH: 180, requiredV: 30, tolerance: 3 }),
     ]),
     formations: Object.freeze(["stalactite", "stalactite", "column", "stalactite"]),
   }),

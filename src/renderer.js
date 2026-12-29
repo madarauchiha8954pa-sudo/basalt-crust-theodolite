@@ -235,6 +235,47 @@ export class Renderer {
     });
   }
 
+  drawAlignmentTargets(level, state) {
+    const context = this.context;
+    level.alignmentTargets.forEach((target) => {
+      const assemblyState = state.assemblyStates[target.assemblyId];
+      const hit = assemblyState.targetHitId === target.id;
+      context.save();
+      context.translate(target.x, target.y);
+      context.strokeStyle = hit ? level.palette.lavaLight : level.palette.accent;
+      context.lineWidth = hit ? 5 : 3;
+      context.beginPath();
+      context.arc(0, 0, target.radius, 0, Math.PI * 2);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(-target.radius - 10, 0);
+      context.lineTo(target.radius + 10, 0);
+      context.moveTo(0, -target.radius - 10);
+      context.lineTo(0, target.radius + 10);
+      context.stroke();
+      context.restore();
+    });
+  }
+
+  drawSightLines(level, state) {
+    const context = this.context;
+    level.assemblies.forEach((assembly) => {
+      const assemblyState = state.assemblyStates[assembly.id];
+      const selected = state.selectedAssemblyId === assembly.id;
+      if (!selected) {
+        return;
+      }
+      context.strokeStyle = assemblyState.locked
+        ? level.palette.lavaLight
+        : level.palette.accent;
+      context.lineWidth = assemblyState.locked ? 4 : 2;
+      context.beginPath();
+      context.moveTo(assembly.x, assembly.y - 58);
+      context.lineTo(assemblyState.sightEnd.x, assemblyState.sightEnd.y);
+      context.stroke();
+    });
+  }
+
   drawInterface(level) {
     const context = this.context;
 
@@ -274,6 +315,18 @@ export class Renderer {
     });
   }
 
+  drawSightingFeedback(state) {
+    if (!state.sightFeedback) {
+      return;
+    }
+    const context = this.context;
+    context.fillStyle = "rgba(0, 0, 0, 0.82)";
+    context.fillRect(48, 202, 520, 38);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 18px system-ui";
+    context.fillText(state.sightFeedback, 64, 228);
+  }
+
   drawInteractionPrompt(state) {
     if (!state.prompt) {
       return;
@@ -309,9 +362,12 @@ export class Renderer {
     this.drawObjects(state);
     this.drawInteractables(level, state);
     this.drawAssemblies(level, state);
+    this.drawAlignmentTargets(level, state);
+    this.drawSightLines(level, state);
     this.drawInterface(level);
     this.drawAssemblyOrientation(level, state);
     this.drawInteractionPrompt(state);
     this.drawAssemblyControls(state);
+    this.drawSightingFeedback(state);
   }
 }
