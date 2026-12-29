@@ -297,14 +297,6 @@ export class Game {
         this.state.selectedAssemblyId = null;
         this.state.sightFeedback = "";
       }
-      const blockedByActiveVent = level.vents.some((vent) => {
-        const active = this.state.ventStates[vent.id].phase === "active";
-        const hazardRect = {
-          ...vent,
-          x: this.state.ventStates[vent.id].x ?? vent.x,
-        };
-        return active && this.rectsOverlap(proposed, hazardRect);
-      });
       if (this.input.consumePressed("c")) {
         this.previewViaduct(level);
       }
@@ -431,6 +423,14 @@ export class Game {
         width: otherBlock.width,
         height: otherBlock.height,
       });
+    });
+    const blockedByActiveVent = level.vents.some((vent) => {
+      const active = this.state.ventStates[vent.id].phase === "active";
+      const hazardRect = {
+        ...vent,
+        x: this.state.ventStates[vent.id].x ?? vent.x,
+      };
+      return active && this.rectsOverlap(proposed, hazardRect);
     });
     if (!blockedByRegion && !blockedByBlock && !blockedByActiveVent) {
       block.x = nextX;

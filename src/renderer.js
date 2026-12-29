@@ -11,11 +11,32 @@ export class Renderer {
     }
 
     this.context.imageSmoothingEnabled = true;
+    this.staticLayers = new Map();
   }
 
   clear() {
     this.context.fillStyle = GAME_CONFIG.background;
     this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  drawStaticLayer(level) {
+    let layer = this.staticLayers.get(level.id);
+    if (!layer) {
+      layer = document.createElement("canvas");
+      layer.width = this.canvas.width;
+      layer.height = this.canvas.height;
+      const layerContext = layer.getContext("2d", { alpha: false });
+      if (!layerContext) {
+        throw new Error("This browser cannot create a static canvas layer.");
+      }
+      const originalContext = this.context;
+      this.context = layerContext;
+      this.drawBackground(level);
+      this.drawForeground(level);
+      this.context = originalContext;
+      this.staticLayers.set(level.id, layer);
+    }
+    this.context.drawImage(layer, 0, 0);
   }
 
   drawBackground(level) {
@@ -741,9 +762,7 @@ export class Renderer {
 
   drawGame(state) {
     const level = LEVELS[state.levelIndex];
-    this.clear();
-    this.drawBackground(level);
-    this.drawForeground(level);
+    this.drawStaticLayer(level);
     this.drawRestrictedRegions(level, state);
     this.drawSafePlatforms(level, state);
     this.drawBoundaries(level);
