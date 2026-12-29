@@ -22,6 +22,9 @@ export class Game {
       sightFeedback: "",
       maintenanceFeedback: "",
       ventFeedback: "",
+      level1Completed: false,
+      level2Unlocked: false,
+      progressionFeedback: "",
       viaductPreview: null,
       viaductFeedback: "",
       viaductConfirmed: new Set(),
@@ -32,8 +35,8 @@ export class Game {
       polarityFeedback: "",
       activatedPolarityBridges: new Set(),
       resourceCounters: {
-        positive: 3,
-        negative: 3,
+        positive: 2,
+        negative: 2,
       },
       consumedPolarityResources: new Set(),
       ventStates: Object.fromEntries(
@@ -85,6 +88,15 @@ export class Game {
     };
   }
 
+  updateMovingVent(deltaSeconds, vent) {
+    const ventState = this.state.ventStates[vent.id];
+    const baseX = vent.x;
+    const offset =
+      Math.sin(ventState.cycleTime * (vent.moveSpeed / 35)) *
+      vent.moveRange;
+    ventState.x = baseX + offset;
+  }
+
   updateVentCycle(deltaSeconds, vent) {
     const ventState = this.state.ventStates[vent.id];
     ventState.cycleTime =
@@ -123,7 +135,11 @@ export class Game {
     };
     const hazard = level.vents.find((vent) => {
       const active = this.state.ventStates[vent.id].phase === "active";
-      return active && this.rectsOverlap(playerRect, vent);
+      const hazardRect = {
+        ...vent,
+        x: this.state.ventStates[vent.id].x ?? vent.x,
+      };
+      return active && this.rectsOverlap(playerRect, hazardRect);
     });
     if (hazard) {
       player.x = level.startX;
@@ -135,13 +151,21 @@ export class Game {
   update(deltaSeconds) {
     for (let index = 0; index < LEVELS.length; index += 1) {
       if (this.input.consumePressed(String(index + 1))) {
-        this.switchLevel(index);
+        if (index === 1 && !this.state.level2Unlocked) {
+          this.state.progressionFeedback =
+            "Complete Level 1 first to unlock Level 2.";
+        } else {
+          this.switchLevel(index);
+        }
       }
     }
 
     const level = LEVELS[this.state.levelIndex];
     level.vents.forEach((vent) => {
       this.updateVentCycle(deltaSeconds, vent);
+      if (vent.moving) {
+        this.updateMovingVent(deltaSeconds, vent);
+      }
     });
     const player = this.state.objects.player;
     const selectedAssemblyId = this.state.selectedAssemblyId;
@@ -159,7 +183,11 @@ export class Game {
       });
       const blockedByActiveVent = level.vents.some((vent) => {
         const active = this.state.ventStates[vent.id].phase === "active";
-        return active && this.rectsOverlap(proposed, vent);
+        const hazardRect = {
+          ...vent,
+          x: this.state.ventStates[vent.id].x ?? vent.x,
+        };
+        return active && this.rectsOverlap(proposed, hazardRect);
       });
       if (this.input.consumePressed("c")) {
         this.previewViaduct(level);
@@ -191,6 +219,7 @@ export class Game {
       }
     }
     this.updatePolarityBridgeStabilization(level);
+    this.updateLevelCompletion(level);
     this.state.elapsed += deltaSeconds;
     player.animationPhase += deltaSeconds * 2;
   }
@@ -322,6 +351,7 @@ export class Game {
       if (!positive || !negative) {
         return;
       }
+
       const positiveState = this.state.polarityBlockStates[positive.id];
       const negativeState = this.state.polarityBlockStates[negative.id];
       const positiveAtStart =
@@ -401,6 +431,26 @@ export class Game {
         }
       }
     });
+  }
+
+  updateLevelCompletion(level) {
+    if (
+      level.tutorial &&
+      !this.state.level1Completed &&
+      level.assemblies.some((assembly) => {
+        const assemblyState = this.state.assemblyStates[assembly.id];
+        return assemblyState.locked;
+      }) &&
+      level.viaducts.every(
+        (viaduct) =>
+          this.state.bridgeStates[viaduct.chasmId] === "stable",
+      )
+    ) {
+      this.state.level1Completed = true;
+      this.state.level2Unlocked = true;
+      this.state.progressionFeedback =
+        "LEVEL 1 COMPLETE — Level 2 unlocked";
+    }
   }
 
   updateAssemblyControls(deltaSeconds, assemblyId) {
@@ -545,6 +595,7 @@ export class Game {
     this.state.sightFeedback = "";
     this.state.maintenanceFeedback = "";
     this.state.ventFeedback = "";
+    this.state.progressionFeedback = "";
     this.state.viaductPreview = null;
     this.state.viaductFeedback = "";
   }

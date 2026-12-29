@@ -387,7 +387,7 @@ export class Renderer {
       const warning = ventState.phase === "warning";
       const active = ventState.phase === "active";
       context.save();
-      context.translate(vent.x, vent.y);
+      context.translate(ventState.x ?? vent.x, vent.y);
       context.fillStyle = active
         ? level.palette.lava
         : warning
@@ -522,12 +522,25 @@ export class Renderer {
     if (!state.ventFeedback) {
       return;
     }
+
     const context = this.context;
     context.fillStyle = "rgba(0, 0, 0, 0.82)";
     context.fillRect(48, 386, 620, 38);
     context.fillStyle = GAME_CONFIG.text;
     context.font = "700 18px system-ui";
     context.fillText(state.ventFeedback, 64, 412);
+  }
+
+  drawProgressionFeedback(state) {
+    if (!state.progressionFeedback) {
+      return;
+    }
+    const context = this.context;
+    context.fillStyle = "rgba(0, 0, 0, 0.82)";
+    context.fillRect(48, 432, 620, 38);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 18px system-ui";
+    context.fillText(state.progressionFeedback, 64, 458);
   }
 
   drawPolarityFeedback(state) {
@@ -604,6 +617,7 @@ export class Renderer {
     this.drawSightingFeedback(state);
     this.drawMaintenanceFeedback(state);
     this.drawVentFeedback(state);
+    this.drawProgressionFeedback(state);
     this.drawViaductFeedback(state);
     this.drawPolarityFeedback(state);
   }
