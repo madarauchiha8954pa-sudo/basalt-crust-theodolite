@@ -1,125 +1,207 @@
-import { GAME_CONFIG } from "./config.js";
-import { Game } from "./game.js";
-import { InputSystem } from "./input.js";
-import { Renderer } from "./renderer.js";
+import { bindInput } from "./input.js";
+import { drawScene, CANVAS_HEIGHT, CANVAS_WIDTH } from "./renderer.js";
+import { createGameState } from "./state.js";
+import { createWorld } from "./world.js";
+import { updatePlayer } from "./physics.js";
+import { updateTheodolites } from "./theodolite.js";
+import { updateBlocks } from "./blocks.js";
+import { updateBridges } from "./bridges.js";
+import { updateHazards } from "./hazards.js";
+import { updateTutorial } from "./tutorial.js";
+import {
+  updateLevelThreeObjective,
+  updateLevelTwoObjective,
+} from "./objectives.js";
+import { updateCaldera } from "./caldera.js";
+import { loadLevel, loadProgress } from "./progression.js";
+import { isAudioSupported, playFeedback, setAudioEnabled } from "./audio.js";
 
-export function boot() {
-  const canvas = document.querySelector("#game-canvas");
-  const status = document.querySelector("#canvas-status");
+const LEVEL_LABELS = [
+  "LEVEL 1 · THE ALIGNMENT CHAMBER",
+  "LEVEL 2 · THE VOLCANIC CROSSING",
+  "LEVEL 3 · THE SHATTERED CALDERA",
+];
+const LEVEL_NAMES = [
+  "Alignment Chamber",
+  "Volcanic Crossing",
+  "Shattered Caldera",
+];
 
-  if (!(canvas instanceof HTMLCanvasElement)) {
-    throw new Error("Game canvas was not found.");
-  }
+function updateText(element, text) {
+  if (element.textContent !== text) element.textContent = text;
+}
 
-  canvas.width = GAME_CONFIG.width;
-  canvas.height = GAME_CONFIG.height;
+function updateHidden(element, hidden) {
+  if (element.hidden !== hidden) element.hidden = hidden;
+}
 
-  const renderer = new Renderer(canvas);
-  const input = new InputSystem(canvas);
-  const game = new Game(input);
-  let previousTime = performance.now();
-  let paused = true;
-  let started = false;
-  let audioContext = null;
+const canvas = document.querySelector("#game-canvas");
+const context = canvas?.getContext("2d");
+if (!canvas || !context) throw new Error("Unable to initialize the game canvas.");
 
-  const menu = document.querySelector("#main-menu");
-  const pauseScreen = document.querySelector("#pause-screen");
-  const victoryScreen = document.querySelector("#victory-screen");
-  const startButton = document.querySelector("#start-game");
-  const resumeButton = document.querySelector("#resume-game");
-  const restartButton = document.querySelector("#restart-game");
-  const objectiveStatus = document.querySelector("#objective-status");
-  const resourceStatus = document.querySelector("#resource-status");
-  const theodoliteStatus = document.querySelector("#theodolite-status");
+const state = createGameState();
+state.progress = loadProgress();
+state.world = createWorld(state.levelIndex);
+const objective = document.querySelector("#objective");
+const status = document.querySelector("#status");
+const levelLabel = document.querySelector("#level-label");
+const levelButtons = [...document.querySelectorAll("[data-level]")];
+const levelSelect = document.querySelector("#level-select");
+const mainMenu = document.querySelector("#main-menu");
+const pauseMenu = document.querySelector("#pause-menu");
+const gameOverMenu = document.querySelector("#game-over-menu");
+const startupOverlay = document.querySelector("#startup-overlay");
+const selectionActions = document.querySelector("#selection-actions");
+const startButton = document.querySelector("#start-game");
+const openLevelSelectButton = document.querySelector("#open-level-select");
+const resumeButton = document.querySelector("#resume-game");
+const restartButton = document.querySelector("#restart-level");
+const mainMenuButton = document.querySelector("#main-menu-button");
+const retryButton = document.querySelector("#retry-level");
+const gameOverMainMenuButton = document.querySelector("#game-over-main-menu");
+const backToMenuButton = document.querySelector("#back-to-menu");
+const soundToggle = document.querySelector("#sound-toggle");
+const completionActions = document.querySelector("#completion-actions");
+const completionMessage = document.querySelector("#completion-message");
+const replayButton = document.querySelector("#replay-level");
+const nextButton = document.querySelector("#next-level");
+const returnToLevelsButton = document.querySelector("#return-to-levels");
+if (!objective || !status || !levelLabel || !levelSelect || !mainMenu || !pauseMenu
+  || !gameOverMenu || !startupOverlay || !selectionActions || !startButton
+  || !openLevelSelectButton || !resumeButton || !restartButton || !mainMenuButton
+  || !retryButton || !gameOverMainMenuButton || !backToMenuButton || !soundToggle
+  || !completionActions || !completionMessage || !replayButton || !nextButton
+  || !returnToLevelsButton) {
+  throw new Error("The game interface is incomplete.");
+}
 
-  function sound(frequency = 440, duration = 0.08) {
-    if (!audioContext) {
-      audioContext = new AudioContext();
+bindInput(state, canvas);
+function loadAndFocusLevel(levelIndex) {
+  loadLevel(state, levelIndex);
+  canvas.focus();
+}
+
+startButton.addEventListener("click", () => {
+  playFeedback("confirm");
+  loadAndFocusLevel(0);
+});
+openLevelSelectButton.addEventListener("click", () => {
+  playFeedback("confirm");
+  state.screen = "levelSelect";
+});
+resumeButton.addEventListener("click", () => {
+  state.screen = "playing";
+  canvas.focus();
+});
+restartButton.addEventListener("click", () => loadAndFocusLevel(state.levelIndex));
+retryButton.addEventListener("click", () => loadAndFocusLevel(state.levelIndex));
+mainMenuButton.addEventListener("click", () => {
+  state.screen = "menu";
+});
+gameOverMainMenuButton.addEventListener("click", () => {
+  state.screen = "menu";
+});
+backToMenuButton.addEventListener("click", () => {
+  state.screen = "menu";
+});
+soundToggle.disabled = !isAudioSupported();
+if (!isAudioSupported()) {
+  soundToggle.textContent = "Sound unavailable";
+  soundToggle.setAttribute("aria-pressed", "false");
+}
+soundToggle.addEventListener("click", () => {
+  const enabled = soundToggle.getAttribute("aria-pressed") !== "true";
+  setAudioEnabled(enabled);
+  soundToggle.setAttribute("aria-pressed", String(enabled));
+  soundToggle.textContent = enabled ? "Sound: on" : "Sound: off";
+  if (enabled) playFeedback("confirm");
+});
+for (const button of levelButtons) {
+  button.addEventListener("click", () => {
+    const levelIndex = Number(button.dataset.level);
+    if (levelIndex <= state.progress.unlockedLevelIndex) {
+      playFeedback("confirm");
+      loadAndFocusLevel(levelIndex);
     }
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.08, audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      audioContext.currentTime + duration,
-    );
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + duration);
-  }
-
-  function updateHud() {
-    if (game.state.finalDestinationUnlocked) {
-      objectiveStatus.textContent = "Final destination unlocked";
-    } else if (game.state.level2Completed) {
-      objectiveStatus.textContent = "Level 3 network";
-    } else if (game.state.level1Completed) {
-      objectiveStatus.textContent = "Level 2 high pressure";
-    } else {
-      objectiveStatus.textContent = "Tutorial alignment and bridge";
-    }
-    resourceStatus.textContent =
-      `+${game.state.resourceCounters.positive} / -${game.state.resourceCounters.negative}`;
-    const assemblyStates = Object.values(game.state.assemblyStates);
-    const urgent = assemblyStates.filter(
-      (assembly) => assembly.crustingIntensity >= 60,
-    ).length;
-    theodoliteStatus.textContent =
-      urgent > 0 ? `${urgent} maintenance urgent` : "All systems ready";
-  }
-
-  function frame(currentTime) {
-    const elapsedMilliseconds = currentTime - previousTime;
-    const deltaSeconds = Math.min(elapsedMilliseconds / 1000, 0.1);
-    previousTime = currentTime;
-    if (!paused) {
-      game.update(deltaSeconds);
-    }
-    renderer.drawGame(game.state);
-    updateHud();
-    if (
-      game.state.finalDestinationUnlocked &&
-      started &&
-      !paused &&
-      victoryScreen.classList.contains("hidden")
-    ) {
-      victoryScreen.classList.remove("hidden");
-      paused = true;
-      sound(880, 0.35);
-    }
-    requestAnimationFrame(frame);
-  }
-
-  startButton.addEventListener("click", () => {
-    started = true;
-    paused = false;
-    menu.classList.add("hidden");
-    sound(520, 0.12);
   });
-  resumeButton.addEventListener("click", () => {
-    paused = false;
-    pauseScreen.classList.add("hidden");
-    sound(520, 0.08);
-  });
-  restartButton.addEventListener("click", () => {
-    window.location.reload();
-  });
-  window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && started && !victoryScreen.classList.contains("hidden")) {
-      return;
-    }
-    if (event.key === "Escape" && started) {
-      paused = !paused;
-      pauseScreen.classList.toggle("hidden", !paused);
-      sound(paused ? 220 : 520, 0.08);
-    }
-    if (event.key.toLowerCase() === "e" && started && !paused) {
-      sound(340, 0.05);
-    }
-  });
+}
+replayButton.addEventListener("click", () => loadAndFocusLevel(state.levelIndex));
+nextButton.addEventListener("click", () => {
+  const nextLevel = state.levelIndex + 1;
+  if (nextLevel <= state.progress.unlockedLevelIndex && nextLevel < LEVEL_LABELS.length) {
+    loadAndFocusLevel(nextLevel);
+  }
+});
+returnToLevelsButton.addEventListener("click", () => {
+  state.screen = "levelSelect";
+  state.lastMessage = "Choose an unlocked level from the level list.";
+});
+let previousTime = 0;
+let previousScreen = state.screen;
 
-  status.textContent = "Game canvas ready.";
+function frame(timestamp) {
+  const delta = Math.min((timestamp - previousTime) / 1000 || 0, 0.05);
+  previousTime = timestamp;
+  state.renderElapsed = timestamp / 1000;
+  if (state.input.pausePressed) {
+    state.input.pausePressed = false;
+    if (state.screen === "playing") state.screen = "paused";
+    else if (state.screen === "paused") state.screen = "playing";
+  }
+  if (state.screen === "playing") {
+    state.elapsed += delta;
+    updateTheodolites(state, delta);
+    updateCaldera(state);
+    updateHazards(state, delta);
+    if (state.screen === "playing") {
+      updatePlayer(state, delta);
+      if (state.screen === "playing") {
+        updateBlocks(state);
+        updateBridges(state);
+        if (state.levelIndex === 0) updateTutorial(state);
+        if (state.levelIndex === 1) updateLevelTwoObjective(state);
+        if (state.levelIndex === 2) updateLevelThreeObjective(state);
+      }
+    }
+  }
+  if (state.screen === "complete" && previousScreen !== "complete") {
+    playFeedback("construct");
+  }
+  previousScreen = state.screen;
+  drawScene(context, state);
+  updateText(objective, state.objective);
+  updateText(status, state.lastMessage);
+  updateText(levelLabel, LEVEL_LABELS[state.levelIndex]);
+  for (const button of levelButtons) {
+    const levelIndex = Number(button.dataset.level);
+    const complete = state.progress.completedLevels.includes(levelIndex);
+    const disabled = levelIndex > state.progress.unlockedLevelIndex;
+    const active = levelIndex === state.levelIndex;
+    const label = `${String(levelIndex + 1).padStart(2, "0")} · ${LEVEL_NAMES[levelIndex]}${complete ? " · Complete" : ""}`;
+    const accessibleLabel = `Level ${levelIndex + 1}: ${LEVEL_NAMES[levelIndex]}${complete ? ", complete" : disabled ? ", locked" : ", unlocked"}`;
+    if (button.disabled !== disabled) button.disabled = disabled;
+    if (button.classList.contains("is-active") !== active) button.classList.toggle("is-active", active);
+    if (button.classList.contains("is-complete") !== complete) button.classList.toggle("is-complete", complete);
+    updateText(button, label);
+    if (button.getAttribute("aria-label") !== accessibleLabel) {
+      button.setAttribute("aria-label", accessibleLabel);
+    }
+    if (active && button.getAttribute("aria-current") !== "step") button.setAttribute("aria-current", "step");
+    else if (!active && button.hasAttribute("aria-current")) button.removeAttribute("aria-current");
+  }
+  updateHidden(levelSelect, state.screen !== "levelSelect" && state.screen !== "menu");
+  updateHidden(mainMenu, state.screen !== "menu");
+  updateHidden(pauseMenu, state.screen !== "paused");
+  updateHidden(gameOverMenu, state.screen !== "gameOver");
+  updateHidden(selectionActions, state.screen !== "levelSelect");
+  updateHidden(completionActions, state.screen !== "complete");
+  updateText(completionMessage, `${LEVEL_LABELS[state.levelIndex]} survey complete.`);
+  updateHidden(nextButton, state.levelIndex >= LEVEL_LABELS.length - 1 || state.levelIndex + 1 > state.progress.unlockedLevelIndex);
   requestAnimationFrame(frame);
 }
+
+canvas.width = CANVAS_WIDTH;
+canvas.height = CANVAS_HEIGHT;
+document.title = "Magma Theodolite";
+startupOverlay.hidden = true;
+requestAnimationFrame(frame);
