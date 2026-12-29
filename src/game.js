@@ -26,6 +26,7 @@ export class Game {
       level2Unlocked: false,
       viaductIndex: 0,
       progressionFeedback: "",
+      level2Completed: false,
       viaductPreview: null,
       viaductFeedback: "",
       viaductConfirmed: new Set(),
@@ -98,11 +99,50 @@ export class Game {
     };
   }
 
+  updateDynamicChallengeFeedback(level) {
+    const activeVent = level.vents.find(
+      (vent) => this.state.ventStates[vent.id].phase === "active",
+    );
+    const selectedAssembly = level.assemblies.find(
+      (assembly) => assembly.id === this.state.selectedAssemblyId,
+    );
+    if (activeVent && selectedAssembly) {
+      const assemblyState =
+        this.state.assemblyStates[selectedAssembly.id];
+      this.state.ventFeedback =
+        assemblyState.locked
+          ? "ACTIVE VENT — Alignment locked, maintain sight"
+          : "ACTIVE VENT — Alignment hazard conflict";
+    }
+  }
+
+  updateLevel2Completion(level) {
+    if (
+      level.highPressure &&
+      !this.state.level2Completed &&
+      level.assemblies.every((assembly) => {
+        const assemblyState = this.state.assemblyStates[assembly.id];
+        return assemblyState.locked;
+      }) &&
+      level.viaducts.every(
+        (viaduct) =>
+          this.state.bridgeStates[viaduct.chasmId] === "stable",
+      )
+    ) {
+      this.state.level2Completed = true;
+      this.state.progressionFeedback =
+        "LEVEL 2 COMPLETE — High-pressure objectives cleared";
+    }
+  }
+
   updateMovingVent(deltaSeconds, vent) {
     const ventState = this.state.ventStates[vent.id];
     const baseX = vent.x;
     const offset =
-      Math.sin(ventState.cycleTime * (vent.moveSpeed / 35)) *
+      Math.sin(
+        ventState.cycleTime * (vent.moveSpeed / 35) +
+          (vent.movementOffset ?? 0),
+      ) *
       vent.moveRange;
     ventState.x = baseX + offset;
   }
@@ -151,6 +191,9 @@ export class Game {
       };
       return active && this.rectsOverlap(playerRect, hazardRect);
     });
+    if (level.highPressure) {
+      this.updateDynamicChallengeFeedback(level);
+    }
     if (hazard) {
       player.x = level.startX;
       player.y = GAME_CONFIG.height * 0.66;
@@ -230,6 +273,7 @@ export class Game {
     }
     this.updatePolarityBridgeStabilization(level);
     this.updateLevelCompletion(level);
+    this.updateLevel2Completion(level);
     this.state.elapsed += deltaSeconds;
     player.animationPhase += deltaSeconds * 2;
   }
@@ -518,6 +562,14 @@ export class Game {
     );
     this.state.maintenanceFeedback =
       `${assembly ? assembly.name : "Assembly"} — MAINTENANCE COMPLETE`;
+    if (
+      assembly &&
+      LEVELS[this.state.levelIndex].highPressure &&
+      assemblyState.crustingIntensity === 0
+    ) {
+      this.state.maintenanceFeedback =
+        `${assembly.name} — MAINTENANCE COMPLETE — Functionality restored`;
+    }
   }
 
   updateSight(assembly, level) {

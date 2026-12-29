@@ -535,6 +535,35 @@ export class Renderer {
     if (!state.progressionFeedback) {
       return;
     }
+
+    drawLevel2ObjectiveStatus(level, state) {
+      if (!level.highPressure) {
+        return;
+      }
+      const context = this.context;
+      const lockedCount = level.assemblies.filter(
+        (assembly) => state.assemblyStates[assembly.id].locked,
+      ).length;
+      const stableCount = level.viaducts.filter(
+        (viaduct) => state.bridgeStates[viaduct.chasmId] === "stable",
+      ).length;
+      context.fillStyle = "rgba(0, 0, 0, 0.72)";
+      context.fillRect(910, 374, 322, 74);
+      context.fillStyle = GAME_CONFIG.text;
+      context.font = "700 16px system-ui";
+      context.fillText("HIGH-PRESSURE OBJECTIVES", 926, 401);
+      context.font = "600 14px system-ui";
+      context.fillText(
+        `Alignment locks ${lockedCount}/${level.assemblies.length}`,
+        926,
+        424,
+      );
+      context.fillText(
+        `Stable bridges ${stableCount}/${level.viaducts.length}`,
+        926,
+        441,
+      );
+    }
     const context = this.context;
     context.fillStyle = "rgba(0, 0, 0, 0.82)";
     context.fillRect(48, 432, 620, 38);
@@ -612,6 +641,7 @@ export class Renderer {
     this.drawInterface(level);
     this.drawAssemblyOrientation(level, state);
     this.drawResourceCounters(state);
+    this.drawLevel2ObjectiveStatus(level, state);
     this.drawInteractionPrompt(state);
     this.drawAssemblyControls(state);
     this.drawSightingFeedback(state);

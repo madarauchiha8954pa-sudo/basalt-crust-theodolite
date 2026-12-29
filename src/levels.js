@@ -99,7 +99,7 @@ export const LEVELS = Object.freeze([
     vents: Object.freeze([
       Object.freeze({ id: "vent-2-a", x: 500, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 2 }),
       Object.freeze({ id: "vent-2-b", x: 900, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 6 }),
-      Object.freeze({ id: "vent-2-c", x: 1120, y: 475, width: 48, height: 245, inactiveDuration: 5, warningDuration: 2, activeDuration: 3, offset: 3, moving: true, moveRange: 90, moveSpeed: 35 }),
+      Object.freeze({ id: "vent-2-c", x: 1120, y: 475, width: 48, height: 245, inactiveDuration: 5, warningDuration: 2, activeDuration: 3, offset: 3, moving: true, moveRange: 90, moveSpeed: 35, movementOffset: 1.2 }),
     ]),
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-2-a", name: "Transit Scope C", x: 180, y: 475, type: "assembly", prompt: "E — Control Transit Scope C" }),
