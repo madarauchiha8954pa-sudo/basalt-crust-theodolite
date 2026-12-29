@@ -300,10 +300,7 @@ export class Renderer {
     level.assemblies.forEach((assembly) => {
       const assemblyState = state.assemblyStates[assembly.id];
       const selected = state.selectedAssemblyId === assembly.id;
-      if (!selected) {
-        return;
-      }
-
+      context.globalAlpha = selected ? 1 : 0.35;
       context.strokeStyle = assemblyState.locked
         ? level.palette.lavaLight
         : level.palette.accent;
@@ -312,6 +309,7 @@ export class Renderer {
       context.moveTo(assembly.x, assembly.y - 58);
       context.lineTo(assemblyState.sightEnd.x, assemblyState.sightEnd.y);
       context.stroke();
+      context.globalAlpha = 1;
     });
   }
 
@@ -536,69 +534,79 @@ export class Renderer {
       return;
     }
 
-    drawLevel2ObjectiveStatus(level, state) {
-      if (!level.highPressure) {
-        return;
-      }
-
-      drawLevel3ObjectiveStatus(level, state) {
-        if (!level.largeNetwork) {
-          return;
-        }
-        const context = this.context;
-        const lockedCount = level.assemblies.filter(
-          (assembly) => state.assemblyStates[assembly.id].locked,
-        ).length;
-        const stableCount = level.viaducts.filter(
-          (viaduct) => state.bridgeStates[viaduct.chasmId] === "stable",
-        ).length;
-        context.fillStyle = "rgba(0, 0, 0, 0.72)";
-        context.fillRect(910, 374, 322, 74);
-        context.fillStyle = GAME_CONFIG.text;
-        context.font = "700 16px system-ui";
-        context.fillText("NETWORK OBJECTIVES", 926, 401);
-        context.font = "600 14px system-ui";
-        context.fillText(
-          `Alignment locks ${lockedCount}/${level.assemblies.length}`,
-          926,
-          424,
-        );
-        context.fillText(
-          `Stable routes ${stableCount}/${level.viaducts.length}`,
-          926,
-          441,
-        );
-      }
-      const context = this.context;
-      const lockedCount = level.assemblies.filter(
-        (assembly) => state.assemblyStates[assembly.id].locked,
-      ).length;
-      const stableCount = level.viaducts.filter(
-        (viaduct) => state.bridgeStates[viaduct.chasmId] === "stable",
-      ).length;
-      context.fillStyle = "rgba(0, 0, 0, 0.72)";
-      context.fillRect(910, 374, 322, 74);
-      context.fillStyle = GAME_CONFIG.text;
-      context.font = "700 16px system-ui";
-      context.fillText("HIGH-PRESSURE OBJECTIVES", 926, 401);
-      context.font = "600 14px system-ui";
-      context.fillText(
-        `Alignment locks ${lockedCount}/${level.assemblies.length}`,
-        926,
-        424,
-      );
-      context.fillText(
-        `Stable bridges ${stableCount}/${level.viaducts.length}`,
-        926,
-        441,
-      );
-    }
     const context = this.context;
     context.fillStyle = "rgba(0, 0, 0, 0.82)";
     context.fillRect(48, 432, 620, 38);
     context.fillStyle = GAME_CONFIG.text;
     context.font = "700 18px system-ui";
     context.fillText(state.progressionFeedback, 64, 458);
+  }
+
+  drawLevel2ObjectiveStatus(level, state) {
+    if (!level.highPressure) {
+      return;
+    }
+    const context = this.context;
+    const lockedCount = level.assemblies.filter(
+      (assembly) => state.assemblyStates[assembly.id].locked,
+    ).length;
+    const stableCount = level.viaducts.filter(
+      (viaduct) => state.bridgeStates[viaduct.chasmId] === "stable",
+    ).length;
+    context.fillStyle = "rgba(0, 0, 0, 0.72)";
+    context.fillRect(910, 374, 322, 74);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 16px system-ui";
+    context.fillText("HIGH-PRESSURE OBJECTIVES", 926, 401);
+    context.font = "600 14px system-ui";
+    context.fillText(
+      `Alignment locks ${lockedCount}/${level.assemblies.length}`,
+      926,
+      424,
+    );
+    context.fillText(
+      `Stable bridges ${stableCount}/${level.viaducts.length}`,
+      926,
+      441,
+    );
+  }
+
+  drawLevel3ObjectiveStatus(level, state) {
+    if (!level.largeNetwork) {
+      return;
+    }
+    const context = this.context;
+    const lockedCount = level.assemblies.filter(
+      (assembly) => state.assemblyStates[assembly.id].locked,
+    ).length;
+    const stableCount = level.viaducts.filter(
+      (viaduct) => state.bridgeStates[viaduct.chasmId] === "stable",
+    ).length;
+    const maintenanceCount = level.assemblies.filter(
+      (assembly) =>
+        state.assemblyStates[assembly.id].crustingIntensity >= 60,
+    ).length;
+    context.fillStyle = "rgba(0, 0, 0, 0.72)";
+    context.fillRect(910, 374, 322, 92);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 16px system-ui";
+    context.fillText("NETWORK OBJECTIVES", 926, 401);
+    context.font = "600 14px system-ui";
+    context.fillText(
+      `Alignment locks ${lockedCount}/${level.assemblies.length}`,
+      926,
+      424,
+    );
+    context.fillText(
+      `Stable routes ${stableCount}/${level.viaducts.length}`,
+      926,
+      441,
+    );
+    context.fillText(
+      `Maintenance urgent ${maintenanceCount}/${level.assemblies.length}`,
+      926,
+      458,
+    );
   }
 
   drawPolarityFeedback(state) {

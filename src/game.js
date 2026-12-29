@@ -234,6 +234,10 @@ export class Game {
     }
 
     const level = LEVELS[this.state.levelIndex];
+    level.assemblies.forEach((assembly) => {
+      this.updateCrusting(deltaSeconds, assembly.id);
+      this.updateSight(assembly, level);
+    });
     level.vents.forEach((vent) => {
       this.updateVentCycle(deltaSeconds, vent);
       if (vent.moving) {
@@ -251,9 +255,6 @@ export class Game {
         this.state.selectedAssemblyId = null;
         this.state.sightFeedback = "";
       }
-      level.assemblies.forEach((assembly) => {
-        this.updateCrusting(deltaSeconds, assembly.id);
-      });
       const blockedByActiveVent = level.vents.some((vent) => {
         const active = this.state.ventStates[vent.id].phase === "active";
         const hazardRect = {
@@ -268,9 +269,6 @@ export class Game {
       if (this.input.consumePressed("b")) {
         this.confirmViaduct(level);
       }
-      level.assemblies.forEach((assembly) => {
-        this.updateSight(assembly, level);
-      });
     }
     if (!this.state.selectedAssemblyId) {
       if (this.state.selectedPolarityBlockId) {
