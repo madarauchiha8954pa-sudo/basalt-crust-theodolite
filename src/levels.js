@@ -33,6 +33,10 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "positive-1", polarity: "positive", orientation: 0, correctOrientation: 0, x: 610, y: 475, width: 48, height: 48, bridgeId: "bridge-1" }),
       Object.freeze({ id: "negative-1", polarity: "negative", orientation: 180, correctOrientation: 180, x: 660, y: 475, width: 48, height: 48, bridgeId: "bridge-1" }),
     ]),
+    vents: Object.freeze([
+      Object.freeze({ id: "vent-1-a", x: 300, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 0 }),
+      Object.freeze({ id: "vent-1-b", x: 950, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 4 }),
+    ]),
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-1-a", name: "Transit Scope A", x: 210, y: 475, type: "assembly", prompt: "E — Control Transit Scope A" }),
       Object.freeze({ id: "assembly-1-b", name: "Transit Scope B", x: 825, y: 475, type: "assembly", prompt: "E — Control Transit Scope B" }),
@@ -90,6 +94,10 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "positive-2", polarity: "positive", orientation: 0, correctOrientation: 0, x: 470, y: 475, width: 48, height: 48, bridgeId: "bridge-2" }),
       Object.freeze({ id: "negative-2", polarity: "negative", orientation: 180, correctOrientation: 180, x: 730, y: 475, width: 48, height: 48, bridgeId: "bridge-2" }),
     ]),
+    vents: Object.freeze([
+      Object.freeze({ id: "vent-2-a", x: 500, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 2 }),
+      Object.freeze({ id: "vent-2-b", x: 900, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 6 }),
+    ]),
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-2-a", name: "Transit Scope C", x: 180, y: 475, type: "assembly", prompt: "E — Control Transit Scope C" }),
       Object.freeze({ id: "assembly-2-b", name: "Transit Scope D", x: 780, y: 475, type: "assembly", prompt: "E — Control Transit Scope D" }),
@@ -146,6 +154,10 @@ export const LEVELS = Object.freeze([
     polarityBlocks: Object.freeze([
       Object.freeze({ id: "positive-3", polarity: "positive", orientation: 0, correctOrientation: 0, x: 430, y: 475, width: 48, height: 48, bridgeId: "bridge-3" }),
       Object.freeze({ id: "negative-3", polarity: "negative", orientation: 180, correctOrientation: 180, x: 790, y: 475, width: 48, height: 48, bridgeId: "bridge-3" }),
+    ]),
+    vents: Object.freeze([
+      Object.freeze({ id: "vent-3-a", x: 300, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 1 }),
+      Object.freeze({ id: "vent-3-b", x: 850, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 5 }),
     ]),
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-3-a", name: "Transit Scope E", x: 160, y: 475, type: "assembly", prompt: "E — Control Transit Scope E" }),

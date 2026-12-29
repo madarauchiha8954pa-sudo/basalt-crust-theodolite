@@ -21,6 +21,7 @@ export class Game {
       lastInteraction: "",
       sightFeedback: "",
       maintenanceFeedback: "",
+      ventFeedback: "",
       viaductPreview: null,
       viaductFeedback: "",
       viaductConfirmed: new Set(),
@@ -35,6 +36,16 @@ export class Game {
         negative: 3,
       },
       consumedPolarityResources: new Set(),
+      ventStates: Object.fromEntries(
+        LEVELS.flatMap((level) => level.vents).map((vent) => [
+          vent.id,
+          {
+            phase: "inactive",
+            cycleTime: vent.offset,
+            phaseRemaining: vent.inactiveDuration,
+          },
+        ]),
+      ),
       bridgeStates: Object.fromEntries(
         LEVELS.flatMap((level) => level.viaducts).map((viaduct) => [
           viaduct.chasmId,
@@ -74,6 +85,53 @@ export class Game {
     };
   }
 
+  updateVentCycle(deltaSeconds, vent) {
+    const ventState = this.state.ventStates[vent.id];
+    ventState.cycleTime =
+      (ventState.cycleTime + deltaSeconds) %
+      (vent.inactiveDuration + vent.warningDuration + vent.activeDuration);
+    const inactiveEnd = vent.inactiveDuration;
+    const warningEnd = inactiveEnd + vent.warningDuration;
+    if (ventState.cycleTime < inactiveEnd) {
+      ventState.phase = "inactive";
+      ventState.phaseRemaining = inactiveEnd - ventState.cycleTime;
+    } else if (ventState.cycleTime < warningEnd) {
+      ventState.phase = "warning";
+      ventState.phaseRemaining = warningEnd - ventState.cycleTime;
+    } else {
+      ventState.phase = "active";
+      ventState.phaseRemaining =
+        vent.inactiveDuration +
+        vent.warningDuration +
+        vent.activeDuration -
+        ventState.cycleTime;
+    }
+  }
+
+  safeConstructionInterval(level) {
+    return level.vents.every(
+      (vent) => this.state.ventStates[vent.id].phase === "inactive",
+    );
+  }
+
+  checkVentHazards(level, player) {
+    const playerRect = {
+      x: player.x - 48,
+      y: player.y - 96,
+      width: player.width,
+      height: player.height,
+    };
+    const hazard = level.vents.find((vent) => {
+      const active = this.state.ventStates[vent.id].phase === "active";
+      return active && this.rectsOverlap(playerRect, vent);
+    });
+    if (hazard) {
+      player.x = level.startX;
+      player.y = GAME_CONFIG.height * 0.66;
+      this.state.ventFeedback = "VENT HAZARD — Player reset to level start";
+    }
+  }
+
   update(deltaSeconds) {
     for (let index = 0; index < LEVELS.length; index += 1) {
       if (this.input.consumePressed(String(index + 1))) {
@@ -82,6 +140,9 @@ export class Game {
     }
 
     const level = LEVELS[this.state.levelIndex];
+    level.vents.forEach((vent) => {
+      this.updateVentCycle(deltaSeconds, vent);
+    });
     const player = this.state.objects.player;
     const selectedAssemblyId = this.state.selectedAssemblyId;
     if (selectedAssemblyId) {
@@ -95,6 +156,10 @@ export class Game {
       }
       level.assemblies.forEach((assembly) => {
         this.updateCrusting(deltaSeconds, assembly.id);
+      });
+      const blockedByActiveVent = level.vents.some((vent) => {
+        const active = this.state.ventStates[vent.id].phase === "active";
+        return active && this.rectsOverlap(proposed, vent);
       });
       if (this.input.consumePressed("c")) {
         this.previewViaduct(level);
@@ -113,6 +178,7 @@ export class Game {
         this.updatePlayerMovement(deltaSeconds, level, player);
       }
       this.updatePrompt(level);
+      this.checkVentHazards(level, player);
     } else {
       this.state.prompt = null;
     }
@@ -222,7 +288,7 @@ export class Game {
         height: otherBlock.height,
       });
     });
-    if (!blockedByRegion && !blockedByBlock) {
+    if (!blockedByRegion && !blockedByBlock && !blockedByActiveVent) {
       block.x = nextX;
       block.y = nextY;
     }
@@ -294,7 +360,9 @@ export class Game {
         this.state.resourceCounters.positive >= 1 &&
         this.state.resourceCounters.negative >= 1;
       const constructionAllowed =
-        stable && (alreadyConsumed || resourcesAvailable);
+        stable &&
+        this.safeConstructionInterval(level) &&
+        (alreadyConsumed || resourcesAvailable);
 
       this.state.bridgeStates[viaduct.chasmId] = constructionAllowed
         ? "stable"
@@ -313,6 +381,13 @@ export class Game {
         this.state.activatedPolarityBridges.delete(viaduct.chasmId);
         this.state.completedBridges.delete(viaduct.chasmId);
         if (
+          this.state.viaductConfirmed.has(viaduct.id) &&
+          stable &&
+          !this.safeConstructionInterval(level)
+        ) {
+          this.state.polarityFeedback =
+            "CONSTRUCTION UNSAFE — Wait for inactive vent";
+        } else if (
           this.state.viaductConfirmed.has(viaduct.id) &&
           stable &&
           !resourcesAvailable &&
@@ -469,6 +544,7 @@ export class Game {
     this.state.selectedAssemblyId = null;
     this.state.sightFeedback = "";
     this.state.maintenanceFeedback = "";
+    this.state.ventFeedback = "";
     this.state.viaductPreview = null;
     this.state.viaductFeedback = "";
   }
@@ -556,6 +632,11 @@ export class Game {
     const viaduct = level.viaducts.find((candidate) => candidate.id === preview.id);
     if (!viaduct) {
       this.state.viaductFeedback = "Viaduct definition not found.";
+      return;
+    }
+    if (!this.safeConstructionInterval(level)) {
+      this.state.viaductFeedback =
+        "CONSTRUCTION UNSAFE — Wait for inactive vent";
       return;
     }
     this.state.viaductConfirmed.add(viaduct.id);

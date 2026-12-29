@@ -357,6 +357,7 @@ export class Renderer {
       if (!state.viaductConfirmed.has(viaduct.id)) {
         return;
       }
+
       context.strokeStyle = level.palette.lavaLight;
       const stable = state.bridgeStates[viaduct.chasmId] === "stable";
       context.strokeStyle = stable
@@ -376,6 +377,39 @@ export class Renderer {
         (viaduct.start.x + viaduct.end.x) * 0.5 - 35,
         (viaduct.start.y + viaduct.end.y) * 0.5 - 12,
       );
+    });
+  }
+
+  drawVents(level, state) {
+    const context = this.context;
+    level.vents.forEach((vent) => {
+      const ventState = state.ventStates[vent.id];
+      const warning = ventState.phase === "warning";
+      const active = ventState.phase === "active";
+      context.save();
+      context.translate(vent.x, vent.y);
+      context.fillStyle = active
+        ? level.palette.lava
+        : warning
+          ? level.palette.lavaLight
+          : level.palette.wallDark;
+      context.globalAlpha = warning
+        ? 0.55 + Math.sin(state.elapsed * 8) * 0.25
+        : active
+          ? 1
+          : 0.65;
+      context.beginPath();
+      context.moveTo(0, vent.height);
+      context.lineTo(vent.width * 0.2, 0);
+      context.lineTo(vent.width * 0.8, 0);
+      context.lineTo(vent.width, vent.height);
+      context.closePath();
+      context.fill();
+      context.globalAlpha = 1;
+      context.fillStyle = level.palette.accent;
+      context.font = "700 12px system-ui";
+      context.fillText(ventState.phase.toUpperCase(), -8, vent.height + 18);
+      context.restore();
     });
   }
 
@@ -457,24 +491,36 @@ export class Renderer {
       return;
     }
 
-    drawMaintenanceFeedback(state) {
-      if (!state.maintenanceFeedback) {
-        return;
-      }
-      const context = this.context;
-      context.fillStyle = "rgba(0, 0, 0, 0.82)";
-      context.fillRect(48, 340, 620, 38);
-      context.fillStyle = GAME_CONFIG.text;
-      context.font = "700 18px system-ui";
-      context.fillText(state.maintenanceFeedback, 64, 366);
-    }
-
     const context = this.context;
     context.fillStyle = "rgba(0, 0, 0, 0.82)";
     context.fillRect(48, 202, 520, 38);
     context.fillStyle = GAME_CONFIG.text;
     context.font = "700 18px system-ui";
     context.fillText(state.sightFeedback, 64, 228);
+  }
+
+  drawMaintenanceFeedback(state) {
+    if (!state.maintenanceFeedback) {
+      return;
+    }
+    const context = this.context;
+    context.fillStyle = "rgba(0, 0, 0, 0.82)";
+    context.fillRect(48, 340, 620, 38);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 18px system-ui";
+    context.fillText(state.maintenanceFeedback, 64, 366);
+  }
+
+  drawVentFeedback(state) {
+    if (!state.ventFeedback) {
+      return;
+    }
+    const context = this.context;
+    context.fillStyle = "rgba(0, 0, 0, 0.82)";
+    context.fillRect(48, 386, 620, 38);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 18px system-ui";
+    context.fillText(state.ventFeedback, 64, 412);
   }
 
   drawPolarityFeedback(state) {
@@ -542,6 +588,7 @@ export class Renderer {
     this.drawSightLines(level, state);
     this.drawViaductPreview(state, level);
     this.drawConfirmedViaducts(level, state);
+    this.drawVents(level, state);
     this.drawInterface(level);
     this.drawAssemblyOrientation(level, state);
     this.drawResourceCounters(state);
@@ -549,6 +596,7 @@ export class Renderer {
     this.drawAssemblyControls(state);
     this.drawSightingFeedback(state);
     this.drawMaintenanceFeedback(state);
+    this.drawVentFeedback(state);
     this.drawViaductFeedback(state);
     this.drawPolarityFeedback(state);
   }
