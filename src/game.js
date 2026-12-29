@@ -27,6 +27,7 @@ export class Game {
       viaductIndex: 0,
       progressionFeedback: "",
       level2Completed: false,
+      level3Completed: false,
       viaductPreview: null,
       viaductFeedback: "",
       viaductConfirmed: new Set(),
@@ -97,6 +98,25 @@ export class Game {
       ),
       elapsed: 0,
     };
+  }
+
+  updateLevel3Completion(level) {
+    if (
+      level.largeNetwork &&
+      !this.state.level3Completed &&
+      level.assemblies.every((assembly) => {
+        const assemblyState = this.state.assemblyStates[assembly.id];
+        return assemblyState.locked;
+      }) &&
+      level.viaducts.every(
+        (viaduct) =>
+          this.state.bridgeStates[viaduct.chasmId] === "stable",
+      )
+    ) {
+      this.state.level3Completed = true;
+      this.state.progressionFeedback =
+        "LEVEL 3 COMPLETE — Network stabilized";
+    }
   }
 
   updateDynamicChallengeFeedback(level) {
@@ -274,6 +294,7 @@ export class Game {
     this.updatePolarityBridgeStabilization(level);
     this.updateLevelCompletion(level);
     this.updateLevel2Completion(level);
+    this.updateLevel3Completion(level);
     this.state.elapsed += deltaSeconds;
     player.animationPhase += deltaSeconds * 2;
   }

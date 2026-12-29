@@ -134,8 +134,9 @@ export const LEVELS = Object.freeze([
   }),
   Object.freeze({
     id: "infernal-core",
-    name: "Level 3 — Infernal Core",
-    identity: "Red volcanic core",
+    name: "Level 3 — Infernal Core Network",
+    identity: "Large red volcanic route network",
+    largeNetwork: true,
     startX: 120,
     worldBounds: Object.freeze({ left: 20, right: 1260 }),
     palette: Object.freeze({
@@ -158,15 +159,19 @@ export const LEVELS = Object.freeze([
       Object.freeze({ x: 240, y: 475, width: 100, height: 245, type: "lava" }),
       Object.freeze({ id: "bridge-3", x: 560, y: 475, width: 120, height: 245, type: "bridge" }),
       Object.freeze({ x: 870, y: 475, width: 110, height: 245, type: "lava" }),
+      Object.freeze({ id: "bridge-3-b", x: 1040, y: 475, width: 100, height: 245, type: "bridge" }),
     ]),
     interactables: Object.freeze([
       Object.freeze({ id: "equipment-3", x: 180, y: 475, type: "equipment", prompt: "E — Activate survey equipment" }),
       Object.freeze({ id: "block-3", x: 455, y: 475, type: "block", prompt: "E — Inspect basalt block" }),
       Object.freeze({ id: "bridge-block-3", x: 515, y: 475, type: "bridge-block", targetRegion: "bridge-3", prompt: "E — Complete incomplete bridge" }),
+      Object.freeze({ id: "bridge-block-3-b", x: 1000, y: 475, type: "bridge-block", targetRegion: "bridge-3-b", prompt: "E — Complete incomplete bridge" }),
     ]),
     polarityBlocks: Object.freeze([
       Object.freeze({ id: "positive-3", polarity: "positive", orientation: 0, correctOrientation: 0, x: 430, y: 475, width: 48, height: 48, bridgeId: "bridge-3" }),
       Object.freeze({ id: "negative-3", polarity: "negative", orientation: 180, correctOrientation: 180, x: 790, y: 475, width: 48, height: 48, bridgeId: "bridge-3" }),
+      Object.freeze({ id: "positive-3-b", polarity: "positive", orientation: 0, correctOrientation: 0, x: 1110, y: 475, width: 48, height: 48, bridgeId: "bridge-3-b" }),
+      Object.freeze({ id: "negative-3-b", polarity: "negative", orientation: 180, correctOrientation: 180, x: 1190, y: 475, width: 48, height: 48, bridgeId: "bridge-3-b" }),
     ]),
     vents: Object.freeze([
       Object.freeze({ id: "vent-3-a", x: 300, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 1 }),
@@ -175,10 +180,12 @@ export const LEVELS = Object.freeze([
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-3-a", name: "Transit Scope E", x: 160, y: 475, type: "assembly", prompt: "E — Control Transit Scope E" }),
       Object.freeze({ id: "assembly-3-b", name: "Transit Scope F", x: 760, y: 475, type: "assembly", prompt: "E — Control Transit Scope F" }),
+      Object.freeze({ id: "assembly-3-c", name: "Transit Scope G", x: 980, y: 475, type: "assembly", prompt: "E — Control Transit Scope G" }),
     ]),
     alignmentTargets: Object.freeze([
       Object.freeze({ id: "target-3-a", assemblyId: "assembly-3-a", x: 1100, y: 220, radius: 28, requiredH: 0, requiredV: 11.8, tolerance: 3 }),
       Object.freeze({ id: "target-3-b", assemblyId: "assembly-3-b", x: 350, y: 180, radius: 28, requiredH: 180, requiredV: 30, tolerance: 3 }),
+      Object.freeze({ id: "target-3-c", assemblyId: "assembly-3-c", x: 1150, y: 180, radius: 28, requiredH: 0, requiredV: 17.4, tolerance: 3 }),
     ]),
     viaducts: Object.freeze([
       Object.freeze({
@@ -190,7 +197,17 @@ export const LEVELS = Object.freeze([
         requiredEnd: Object.freeze({ x: 680, y: 475 }),
         endpointTolerance: 8,
       }),
+      Object.freeze({
+        id: "viaduct-3-b",
+        chasmId: "bridge-3-b",
+        start: Object.freeze({ x: 1040, y: 475 }),
+        end: Object.freeze({ x: 1140, y: 475 }),
+        requiredStart: Object.freeze({ x: 1040, y: 475 }),
+        requiredEnd: Object.freeze({ x: 1140, y: 475 }),
+        endpointTolerance: 8,
+      }),
     ]),
+    resourceLimit: Object.freeze({ positive: 2, negative: 2 }),
     formations: Object.freeze(["stalactite", "stalactite", "column", "stalactite"]),
   }),
 ]);
