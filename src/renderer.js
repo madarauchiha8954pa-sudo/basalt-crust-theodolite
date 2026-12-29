@@ -192,6 +192,49 @@ export class Renderer {
     });
   }
 
+  drawAssemblies(level, state) {
+    const context = this.context;
+    level.assemblies.forEach((assembly) => {
+      const assemblyState = state.assemblyStates[assembly.id];
+      const selected = state.selectedAssemblyId === assembly.id;
+      context.save();
+      context.translate(assembly.x, assembly.y);
+      context.fillStyle = level.palette.wallDark;
+      context.fillRect(-42, -18, 84, 18);
+      context.fillStyle = level.palette.platform;
+      context.beginPath();
+      context.arc(0, -18, 30, Math.PI, Math.PI * 2);
+      context.fill();
+
+      context.save();
+      context.rotate((assemblyState.horizontalRotation * Math.PI) / 180);
+      context.fillStyle = selected ? level.palette.lavaLight : level.palette.accent;
+      context.fillRect(-8, -58, 16, 40);
+      context.beginPath();
+      context.arc(0, -58, 10, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+
+      context.save();
+      context.rotate((assemblyState.verticalRotation * Math.PI) / 180);
+      context.fillStyle = level.palette.instrument;
+      context.fillRect(-48, -68, 96, 12);
+      context.fillRect(38, -74, 22, 24);
+      context.restore();
+
+      context.strokeStyle = selected ? level.palette.lavaLight : level.palette.accent;
+      context.lineWidth = 3;
+      context.beginPath();
+      context.arc(0, -58, 44, 0, Math.PI * 2);
+      context.stroke();
+      context.fillStyle = assemblyState.alignment > 75
+        ? level.palette.lavaLight
+        : level.palette.accent;
+      context.fillRect(-3, -102, 6, 18);
+      context.restore();
+    });
+  }
+
   drawInterface(level) {
     const context = this.context;
 
@@ -203,6 +246,32 @@ export class Renderer {
     context.font = "400 16px system-ui";
     context.fillText("Press 1, 2, or 3 to change level", 48, 112);
     context.fillText("WASD/Arrows — Move | E/Enter — Interact", 48, 136);
+  }
+
+  drawAssemblyOrientation(level, state) {
+    const context = this.context;
+    const panelX = 910;
+    context.fillStyle = "rgba(0, 0, 0, 0.72)";
+    context.fillRect(panelX, 48, 322, 146);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 16px system-ui";
+    context.fillText("ASSEMBLY ORIENTATION", panelX + 16, 75);
+    context.font = "400 14px system-ui";
+    level.assemblies.forEach((assembly, index) => {
+      const assemblyState = state.assemblyStates[assembly.id];
+      const selected = state.selectedAssemblyId === assembly.id;
+      context.fillStyle = selected ? level.palette.lavaLight : GAME_CONFIG.text;
+      context.fillText(
+        `${assembly.name}: H ${assemblyState.horizontalRotation.toFixed(0)}° V ${assemblyState.verticalRotation.toFixed(0)}°`,
+        panelX + 16,
+        102 + index * 34,
+      );
+      context.fillText(
+        `Alignment ${assemblyState.alignment.toFixed(0)}%`,
+        panelX + 16,
+        119 + index * 34,
+      );
+    });
   }
 
   drawInteractionPrompt(state) {
@@ -217,6 +286,18 @@ export class Renderer {
     context.fillText(state.prompt.prompt, 64, 182);
   }
 
+  drawAssemblyControls(state) {
+    if (!state.selectedAssemblyId) {
+      return;
+    }
+    const context = this.context;
+    context.fillStyle = "rgba(0, 0, 0, 0.78)";
+    context.fillRect(48, 156, 520, 38);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "600 18px system-ui";
+    context.fillText("A/D or Left/Right — H | W/S or Up/Down — V | Esc — Exit", 64, 182);
+  }
+
   drawGame(state) {
     const level = LEVELS[state.levelIndex];
     this.clear();
@@ -227,7 +308,10 @@ export class Renderer {
     this.drawBoundaries(level);
     this.drawObjects(state);
     this.drawInteractables(level, state);
+    this.drawAssemblies(level, state);
     this.drawInterface(level);
+    this.drawAssemblyOrientation(level, state);
     this.drawInteractionPrompt(state);
+    this.drawAssemblyControls(state);
   }
 }

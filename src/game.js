@@ -17,10 +17,21 @@ export class Game {
       },
       levelIndex: 0,
       prompt: null,
+      selectedAssemblyId: null,
       lastInteraction: "",
       equipmentActivated: new Set(),
       inspectedBlocks: new Set(),
       completedBridges: new Set(),
+      assemblyStates: Object.fromEntries(
+        LEVELS.flatMap((level) => level.assemblies).map((assembly) => [
+          assembly.id,
+          {
+            horizontalRotation: 0,
+            verticalRotation: 0,
+            alignment: 100,
+          },
+        ]),
+      ),
       elapsed: 0,
     };
   }
@@ -34,6 +45,27 @@ export class Game {
 
     const level = LEVELS[this.state.levelIndex];
     const player = this.state.objects.player;
+    const selectedAssemblyId = this.state.selectedAssemblyId;
+    if (selectedAssemblyId) {
+      this.updateAssemblyControls(deltaSeconds, selectedAssemblyId);
+      if (this.input.consumePressed("escape")) {
+        this.state.selectedAssemblyId = null;
+      }
+    }
+    if (!this.state.selectedAssemblyId) {
+      this.updatePlayerMovement(deltaSeconds, level, player);
+      this.updatePrompt(level);
+    } else {
+      this.state.prompt = null;
+    }
+    if (this.input.consumePressed("e") || this.input.consumePressed("enter")) {
+      this.interact(level);
+    }
+    this.state.elapsed += deltaSeconds;
+    player.animationPhase += deltaSeconds * 2;
+  }
+
+  updatePlayerMovement(deltaSeconds, level, player) {
     const movement = 220 * deltaSeconds;
     let nextX = player.x;
     let nextY = player.y;
@@ -58,12 +90,30 @@ export class Game {
       player.x = nextX;
       player.y = nextY;
     }
-    this.updatePrompt(level);
-    if (this.input.consumePressed("e") || this.input.consumePressed("enter")) {
-      this.interact(level);
-    }
-    this.state.elapsed += deltaSeconds;
-    player.animationPhase += deltaSeconds * 2;
+  }
+
+  updateAssemblyControls(deltaSeconds, assemblyId) {
+    const assemblyState = this.state.assemblyStates[assemblyId];
+    const horizontalInput =
+      (this.input.isPressed("arrowright") || this.input.isPressed("d") ? 1 : 0) -
+      (this.input.isPressed("arrowleft") || this.input.isPressed("a") ? 1 : 0);
+    const verticalInput =
+      (this.input.isPressed("arrowdown") || this.input.isPressed("s") ? 1 : 0) -
+      (this.input.isPressed("arrowup") || this.input.isPressed("w") ? 1 : 0);
+    assemblyState.horizontalRotation = Math.max(
+      -180,
+      Math.min(180, assemblyState.horizontalRotation + horizontalInput * 60 * deltaSeconds),
+    );
+    assemblyState.verticalRotation = Math.max(
+      -90,
+      Math.min(90, assemblyState.verticalRotation + verticalInput * 45 * deltaSeconds),
+    );
+    assemblyState.alignment = Math.max(
+      0,
+      100 -
+        (Math.abs(assemblyState.horizontalRotation) / 180) * 50 -
+        (Math.abs(assemblyState.verticalRotation) / 90) * 50,
+    );
   }
 
   switchLevel(levelIndex) {
@@ -72,6 +122,7 @@ export class Game {
     this.state.objects.player.x = level.startX;
     this.state.objects.player.y = GAME_CONFIG.height * 0.66;
     this.state.prompt = null;
+    this.state.selectedAssemblyId = null;
   }
 
   canMoveTo(nextX, nextY, level) {
@@ -94,7 +145,8 @@ export class Game {
 
   updatePrompt(level) {
     const player = this.state.objects.player;
-    const nearest = level.interactables
+    const candidates = [...level.interactables, ...level.assemblies];
+    const nearest = candidates
       .map((interactable) => ({
         interactable,
         distance: Math.hypot(player.x - interactable.x, player.y - interactable.y),
@@ -118,6 +170,10 @@ export class Game {
     } else if (interactable.type === "bridge-block") {
       this.state.completedBridges.add(interactable.targetRegion);
       this.state.lastInteraction = "Incomplete bridge completed.";
+    } else if (interactable.type === "assembly") {
+      this.state.selectedAssemblyId = interactable.id;
+      this.state.prompt = null;
+      this.state.lastInteraction = `${interactable.name} selected.`;
     }
   }
 }
