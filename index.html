@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#17130f">
+    <title>Basalt-Crust Theodolite</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main class="game-shell" aria-label="Basalt-Crust Theodolite game">
+      <canvas
+        id="game-canvas"
+        width="1280"
+        height="720"
+        aria-label="Basalt-Crust Theodolite game canvas"
+      ></canvas>
+      <p class="sr-only" id="canvas-status" aria-live="polite">
+        Initializing game canvas.
+      </p>
+    </main>
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>
