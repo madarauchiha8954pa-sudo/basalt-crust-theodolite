@@ -426,6 +426,13 @@ export class Renderer {
     context.fillText("WASD/Arrows — Move | E/Enter — Interact", 48, 136);
     context.fillText("C — Preview viaduct | B — Confirm viaduct", 48, 160);
     context.fillText("Selected block — Q/R — Rotate | E — Release", 48, 184);
+    if (level.tutorial) {
+      context.fillText(
+        "Tutorial — E: select | C: preview | B: confirm | Q/R: rotate",
+        48,
+        208,
+      );
+    }
   }
 
   drawAssemblyOrientation(level, state) {

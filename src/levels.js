@@ -1,8 +1,10 @@
 export const LEVELS = Object.freeze([
   Object.freeze({
     id: "ember-tube",
-    name: "Level 1 — Ember Tube",
-    identity: "Warm basalt tunnel",
+    name: "Level 1 — Tutorial Room",
+    identity: "Controlled volcanic room",
+    tutorial: true,
+    advancedHazardsDisabled: true,
     startX: 180,
     worldBounds: Object.freeze({ left: 0, right: 1280 }),
     palette: Object.freeze({
@@ -33,17 +35,12 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "positive-1", polarity: "positive", orientation: 0, correctOrientation: 0, x: 610, y: 475, width: 48, height: 48, bridgeId: "bridge-1" }),
       Object.freeze({ id: "negative-1", polarity: "negative", orientation: 180, correctOrientation: 180, x: 660, y: 475, width: 48, height: 48, bridgeId: "bridge-1" }),
     ]),
-    vents: Object.freeze([
-      Object.freeze({ id: "vent-1-a", x: 300, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 0 }),
-      Object.freeze({ id: "vent-1-b", x: 950, y: 475, width: 48, height: 245, inactiveDuration: 6, warningDuration: 3, activeDuration: 3, offset: 4 }),
-    ]),
+    vents: Object.freeze([]),
     assemblies: Object.freeze([
       Object.freeze({ id: "assembly-1-a", name: "Transit Scope A", x: 210, y: 475, type: "assembly", prompt: "E — Control Transit Scope A" }),
-      Object.freeze({ id: "assembly-1-b", name: "Transit Scope B", x: 825, y: 475, type: "assembly", prompt: "E — Control Transit Scope B" }),
     ]),
     alignmentTargets: Object.freeze([
       Object.freeze({ id: "target-1-a", assemblyId: "assembly-1-a", x: 1100, y: 250, radius: 28, requiredH: 0, requiredV: 10.6, tolerance: 3 }),
-      Object.freeze({ id: "target-1-b", assemblyId: "assembly-1-b", x: 400, y: 180, radius: 28, requiredH: 180, requiredV: 29.2, tolerance: 3 }),
     ]),
     viaducts: Object.freeze([
       Object.freeze({
