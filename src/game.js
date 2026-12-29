@@ -24,6 +24,7 @@ export class Game {
       ventFeedback: "",
       level1Completed: false,
       level2Unlocked: false,
+      viaductIndex: 0,
       progressionFeedback: "",
       viaductPreview: null,
       viaductFeedback: "",
@@ -35,9 +36,18 @@ export class Game {
       polarityFeedback: "",
       activatedPolarityBridges: new Set(),
       resourceCounters: {
-        positive: 2,
-        negative: 2,
+        positive: 3,
+        negative: 3,
       },
+      resourceCountersByLevel: Object.fromEntries(
+        LEVELS.map((level) => [
+          level.id,
+          {
+            positive: level.resourceLimit?.positive ?? 3,
+            negative: level.resourceLimit?.negative ?? 3,
+          },
+        ]),
+      ),
       consumedPolarityResources: new Set(),
       ventStates: Object.fromEntries(
         LEVELS.flatMap((level) => level.vents).map((vent) => [
@@ -598,10 +608,15 @@ export class Game {
     this.state.progressionFeedback = "";
     this.state.viaductPreview = null;
     this.state.viaductFeedback = "";
+    this.state.viaductIndex = 0;
+    this.state.resourceCounters =
+      this.state.resourceCountersByLevel[level.id];
   }
 
   previewViaduct(level) {
-    const viaduct = level.viaducts[0];
+    const viaduct =
+      level.viaducts[this.state.viaductIndex % level.viaducts.length];
+    this.state.viaductIndex += 1;
     if (!viaduct) {
       this.state.viaductFeedback = "No laser viaduct available.";
       return;

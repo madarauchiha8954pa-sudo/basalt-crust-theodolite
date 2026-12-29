@@ -61,7 +61,7 @@ export const LEVELS = Object.freeze([
     identity: "Large blue-black pressure chamber",
     highPressure: true,
     startX: 150,
-    worldBounds: Object.freeze({ left: 40, right: 1240 }),
+    worldBounds: Object.freeze({ left: 0, right: 1280 }),
     palette: Object.freeze({
       background: "#111923",
       wall: "#263746",
