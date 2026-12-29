@@ -20,7 +20,8 @@ export function boot() {
   let previousTime = performance.now();
 
   function frame(currentTime) {
-    const deltaSeconds = Math.min((currentTime - previousTime) / 1000, 0.1);
+    const elapsedMilliseconds = currentTime - previousTime;
+    const deltaSeconds = Math.min(elapsedMilliseconds / 1000, 0.1);
     previousTime = currentTime;
     game.update(deltaSeconds);
     renderer.drawGame(game.state);

@@ -17,11 +17,24 @@ export class Renderer {
     this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
   }
 
-  drawGame(state) {
+  drawBackground() {
     const context = this.context;
     const { width, height } = GAME_CONFIG;
 
-    this.clear();
+    context.fillStyle = GAME_CONFIG.background;
+    context.fillRect(0, 0, width, height);
+
+    context.fillStyle = "#5a4635";
+    context.globalAlpha = 0.35;
+    context.beginPath();
+    context.arc(width * 0.82, height * 0.18, 82, 0, Math.PI * 2);
+    context.fill();
+    context.globalAlpha = 1;
+  }
+
+  drawForeground() {
+    const context = this.context;
+    const { width, height } = GAME_CONFIG;
 
     context.fillStyle = GAME_CONFIG.crust;
     context.beginPath();
@@ -38,9 +51,15 @@ export class Renderer {
 
     context.fillStyle = GAME_CONFIG.basalt;
     context.fillRect(0, height * 0.84, width, height * 0.16);
+  }
+
+  drawObjects(state) {
+    const context = this.context;
+    const instrument = state.objects.instrument;
+    const bobOffset = Math.sin(instrument.animationPhase) * 3;
 
     context.save();
-    context.translate(state.instrumentX, height * 0.66);
+    context.translate(instrument.x, instrument.y + bobOffset);
     context.fillStyle = GAME_CONFIG.instrument;
     context.fillRect(-48, -12, 96, 24);
     context.fillRect(-8, -60, 16, 48);
@@ -48,11 +67,23 @@ export class Renderer {
     context.arc(0, -64, 34, 0, Math.PI * 2);
     context.fill();
     context.restore();
+  }
+
+  drawInterface() {
+    const context = this.context;
 
     context.fillStyle = GAME_CONFIG.text;
     context.font = "700 28px system-ui";
     context.fillText("BASALT-CRUST THEODOLITE", 48, 58);
     context.font = "400 18px system-ui";
-    context.fillText("Phase 1 — Canvas environment initialized", 48, 88);
+    context.fillText("Phase 2 — Canvas rendering and game loop", 48, 88);
+  }
+
+  drawGame(state) {
+    this.clear();
+    this.drawBackground();
+    this.drawForeground();
+    this.drawObjects(state);
+    this.drawInterface();
   }
 }
