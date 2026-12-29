@@ -265,6 +265,7 @@ export class Renderer {
       if (!selected) {
         return;
       }
+
       context.strokeStyle = assemblyState.locked
         ? level.palette.lavaLight
         : level.palette.accent;
@@ -272,6 +273,57 @@ export class Renderer {
       context.beginPath();
       context.moveTo(assembly.x, assembly.y - 58);
       context.lineTo(assemblyState.sightEnd.x, assemblyState.sightEnd.y);
+      context.stroke();
+    });
+  }
+
+  drawViaductPreview(state, level) {
+    const preview = state.viaductPreview;
+    if (!preview) {
+      return;
+    }
+    const context = this.context;
+    context.strokeStyle = preview.valid
+      ? level.palette.lavaLight
+      : level.palette.lava;
+    context.lineWidth = preview.valid ? 7 : 4;
+    context.beginPath();
+    context.moveTo(preview.start.x, preview.start.y);
+    context.lineTo(preview.end.x, preview.end.y);
+    context.stroke();
+
+    [preview.start, preview.end].forEach((endpoint) => {
+      context.fillStyle = preview.valid
+        ? level.palette.lavaLight
+        : level.palette.lava;
+      context.beginPath();
+      context.arc(endpoint.x, endpoint.y, 10, 0, Math.PI * 2);
+      context.fill();
+    });
+    context.fillStyle = level.palette.lavaLight;
+    context.beginPath();
+    context.arc(preview.midpoint.x, preview.midpoint.y, 5, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "600 14px system-ui";
+    context.fillText(
+      `L ${preview.length.toFixed(0)}px | Angle ${preview.angle.toFixed(1)}°`,
+      preview.midpoint.x - 70,
+      preview.midpoint.y - 18,
+    );
+  }
+
+  drawConfirmedViaducts(level, state) {
+    const context = this.context;
+    level.viaducts.forEach((viaduct) => {
+      if (!state.viaductConfirmed.has(viaduct.id)) {
+        return;
+      }
+      context.strokeStyle = level.palette.lavaLight;
+      context.lineWidth = 5;
+      context.beginPath();
+      context.moveTo(viaduct.start.x, viaduct.start.y);
+      context.lineTo(viaduct.end.x, viaduct.end.y);
       context.stroke();
     });
   }
@@ -287,6 +339,7 @@ export class Renderer {
     context.font = "400 16px system-ui";
     context.fillText("Press 1, 2, or 3 to change level", 48, 112);
     context.fillText("WASD/Arrows — Move | E/Enter — Interact", 48, 136);
+    context.fillText("C — Preview viaduct | B — Confirm viaduct", 48, 160);
   }
 
   drawAssemblyOrientation(level, state) {
@@ -319,12 +372,25 @@ export class Renderer {
     if (!state.sightFeedback) {
       return;
     }
+
     const context = this.context;
     context.fillStyle = "rgba(0, 0, 0, 0.82)";
     context.fillRect(48, 202, 520, 38);
     context.fillStyle = GAME_CONFIG.text;
     context.font = "700 18px system-ui";
     context.fillText(state.sightFeedback, 64, 228);
+  }
+
+  drawViaductFeedback(state) {
+    if (!state.viaductFeedback) {
+      return;
+    }
+    const context = this.context;
+    context.fillStyle = "rgba(0, 0, 0, 0.82)";
+    context.fillRect(48, 248, 620, 38);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "700 18px system-ui";
+    context.fillText(state.viaductFeedback, 64, 274);
   }
 
   drawInteractionPrompt(state) {
@@ -364,10 +430,13 @@ export class Renderer {
     this.drawAssemblies(level, state);
     this.drawAlignmentTargets(level, state);
     this.drawSightLines(level, state);
+    this.drawViaductPreview(state, level);
+    this.drawConfirmedViaducts(level, state);
     this.drawInterface(level);
     this.drawAssemblyOrientation(level, state);
     this.drawInteractionPrompt(state);
     this.drawAssemblyControls(state);
     this.drawSightingFeedback(state);
+    this.drawViaductFeedback(state);
   }
 }

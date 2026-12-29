@@ -37,6 +37,17 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "target-1-a", assemblyId: "assembly-1-a", x: 1100, y: 250, radius: 28, requiredH: 0, requiredV: 10.6, tolerance: 3 }),
       Object.freeze({ id: "target-1-b", assemblyId: "assembly-1-b", x: 400, y: 180, radius: 28, requiredH: 180, requiredV: 29.2, tolerance: 3 }),
     ]),
+    viaducts: Object.freeze([
+      Object.freeze({
+        id: "viaduct-1",
+        chasmId: "bridge-1",
+        start: Object.freeze({ x: 780, y: 475 }),
+        end: Object.freeze({ x: 900, y: 475 }),
+        requiredStart: Object.freeze({ x: 780, y: 475 }),
+        requiredEnd: Object.freeze({ x: 900, y: 475 }),
+        endpointTolerance: 8,
+      }),
+    ]),
     formations: Object.freeze(["stalactite", "column", "stalactite"]),
   }),
   Object.freeze({
@@ -79,6 +90,17 @@ export const LEVELS = Object.freeze([
       Object.freeze({ id: "target-2-a", assemblyId: "assembly-2-a", x: 1120, y: 160, radius: 28, requiredH: 0, requiredV: 15.3, tolerance: 3 }),
       Object.freeze({ id: "target-2-b", assemblyId: "assembly-2-b", x: 300, y: 220, radius: 28, requiredH: 180, requiredV: 22.3, tolerance: 3 }),
     ]),
+    viaducts: Object.freeze([
+      Object.freeze({
+        id: "viaduct-2",
+        chasmId: "bridge-2",
+        start: Object.freeze({ x: 595, y: 475 }),
+        end: Object.freeze({ x: 690, y: 475 }),
+        requiredStart: Object.freeze({ x: 595, y: 475 }),
+        requiredEnd: Object.freeze({ x: 690, y: 475 }),
+        endpointTolerance: 8,
+      }),
+    ]),
     formations: Object.freeze(["column", "stalactite", "column", "stalactite"]),
   }),
   Object.freeze({
@@ -120,6 +142,17 @@ export const LEVELS = Object.freeze([
     alignmentTargets: Object.freeze([
       Object.freeze({ id: "target-3-a", assemblyId: "assembly-3-a", x: 1100, y: 220, radius: 28, requiredH: 0, requiredV: 11.8, tolerance: 3 }),
       Object.freeze({ id: "target-3-b", assemblyId: "assembly-3-b", x: 350, y: 180, radius: 28, requiredH: 180, requiredV: 30, tolerance: 3 }),
+    ]),
+    viaducts: Object.freeze([
+      Object.freeze({
+        id: "viaduct-3",
+        chasmId: "bridge-3",
+        start: Object.freeze({ x: 560, y: 475 }),
+        end: Object.freeze({ x: 680, y: 475 }),
+        requiredStart: Object.freeze({ x: 560, y: 475 }),
+        requiredEnd: Object.freeze({ x: 680, y: 475 }),
+        endpointTolerance: 8,
+      }),
     ]),
     formations: Object.freeze(["stalactite", "stalactite", "column", "stalactite"]),
   }),

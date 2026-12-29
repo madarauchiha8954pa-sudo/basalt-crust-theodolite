@@ -20,6 +20,9 @@ export class Game {
       selectedAssemblyId: null,
       lastInteraction: "",
       sightFeedback: "",
+      viaductPreview: null,
+      viaductFeedback: "",
+      viaductConfirmed: new Set(),
       equipmentActivated: new Set(),
       inspectedBlocks: new Set(),
       completedBridges: new Set(),
@@ -57,6 +60,12 @@ export class Game {
       if (this.input.consumePressed("escape")) {
         this.state.selectedAssemblyId = null;
         this.state.sightFeedback = "";
+      }
+      if (this.input.consumePressed("c")) {
+        this.previewViaduct(level);
+      }
+      if (this.input.consumePressed("b")) {
+        this.confirmViaduct(level);
       }
       level.assemblies.forEach((assembly) => {
         this.updateSight(assembly, level);
@@ -209,6 +218,129 @@ export class Game {
     this.state.prompt = null;
     this.state.selectedAssemblyId = null;
     this.state.sightFeedback = "";
+    this.state.viaductPreview = null;
+    this.state.viaductFeedback = "";
+  }
+
+  previewViaduct(level) {
+    const viaduct = level.viaducts[0];
+    if (!viaduct) {
+      this.state.viaductFeedback = "No laser viaduct available.";
+      return;
+    }
+    if (this.state.viaductConfirmed.has(viaduct.id)) {
+      this.state.viaductFeedback = "Laser viaduct already constructed.";
+      return;
+    }
+
+    const dx = viaduct.end.x - viaduct.start.x;
+    const dy = viaduct.end.y - viaduct.start.y;
+    const length = Math.hypot(dx, dy);
+    const midpoint = {
+      x: (viaduct.start.x + viaduct.end.x) * 0.5,
+      y: (viaduct.start.y + viaduct.end.y) * 0.5,
+    };
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const startValid =
+      Math.hypot(
+        viaduct.start.x - viaduct.requiredStart.x,
+        viaduct.start.y - viaduct.requiredStart.y,
+      ) <= viaduct.endpointTolerance;
+    const endValid =
+      Math.hypot(
+        viaduct.end.x - viaduct.requiredEnd.x,
+        viaduct.end.y - viaduct.requiredEnd.y,
+      ) <= viaduct.endpointTolerance;
+    const startOnPlatform = level.safePlatforms.some(
+      (platform) =>
+        viaduct.start.x >= platform.x &&
+        viaduct.start.x <= platform.x + platform.width &&
+        Math.abs(viaduct.start.y - platform.y) <= 8,
+    );
+    const endOnPlatform = level.safePlatforms.some(
+      (platform) =>
+        viaduct.end.x >= platform.x &&
+        viaduct.end.x <= platform.x + platform.width &&
+        Math.abs(viaduct.end.y - platform.y) <= 8,
+    );
+    const chasm = level.restrictedRegions.find(
+      (region) => region.id === viaduct.chasmId,
+    );
+    const crossesChasm = chasm
+      ? this.lineIntersectsRect(viaduct.start, viaduct.end, chasm)
+      : false;
+    const valid =
+      startValid &&
+      endValid &&
+      startOnPlatform &&
+      endOnPlatform &&
+      crossesChasm &&
+      length > 0;
+
+    this.state.viaductPreview = {
+      id: viaduct.id,
+      start: viaduct.start,
+      end: viaduct.end,
+      midpoint,
+      length,
+      angle,
+      startValid,
+      endValid,
+      startOnPlatform,
+      endOnPlatform,
+      crossesChasm,
+      valid,
+    };
+    this.state.viaductFeedback = valid
+      ? "VIADUCT PREVIEW VALID — Press B to confirm"
+      : "VIADUCT PREVIEW INVALID — Endpoint/chasm validation failed";
+  }
+
+  confirmViaduct(level) {
+    const preview = this.state.viaductPreview;
+    if (!preview || !preview.valid) {
+      this.state.viaductFeedback = "Preview a valid viaduct with C first.";
+      return;
+    }
+    const viaduct = level.viaducts.find((candidate) => candidate.id === preview.id);
+    if (!viaduct) {
+      this.state.viaductFeedback = "Viaduct definition not found.";
+      return;
+    }
+    this.state.viaductConfirmed.add(viaduct.id);
+    this.state.completedBridges.add(viaduct.chasmId);
+    this.state.viaductPreview = null;
+    this.state.viaductFeedback = "LASER VIADUCT CONSTRUCTED";
+  }
+
+  lineIntersectsRect(start, end, rect) {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    let entry = 0;
+    let exit = 1;
+    const boundaries = [
+      [-dx, start.x - rect.x],
+      [dx, rect.x + rect.width - start.x],
+      [-dy, start.y - rect.y],
+      [dy, rect.y + rect.height - start.y],
+    ];
+    for (const [p, q] of boundaries) {
+      if (p === 0 && q < 0) {
+        return false;
+      }
+      if (p !== 0) {
+        const ratio = q / p;
+        if (p < 0) {
+          entry = Math.max(entry, ratio);
+        } else {
+          exit = Math.min(exit, ratio);
+        }
+        if (entry > exit) {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   canMoveTo(nextX, nextY, level) {
