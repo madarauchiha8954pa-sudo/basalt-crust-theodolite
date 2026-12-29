@@ -104,9 +104,12 @@ export class Renderer {
     });
   }
 
-  drawRestrictedRegions(level) {
+  drawRestrictedRegions(level, state) {
     const context = this.context;
     level.restrictedRegions.forEach((region) => {
+      if (region.type === "bridge" && state.completedBridges.has(region.id)) {
+        return;
+      }
       context.fillStyle = region.type === "lava"
         ? level.palette.lava
         : level.palette.wallDark;
@@ -124,7 +127,7 @@ export class Renderer {
     });
   }
 
-  drawSafePlatforms(level) {
+  drawSafePlatforms(level, state) {
     const context = this.context;
     level.safePlatforms.forEach((platform) => {
       context.fillStyle = level.palette.platform;
@@ -133,6 +136,12 @@ export class Renderer {
       context.globalAlpha = 0.45;
       context.fillRect(platform.x, platform.y, platform.width, 4);
       context.globalAlpha = 1;
+    });
+    level.restrictedRegions.forEach((region) => {
+      if (region.type === "bridge" && state.completedBridges.has(region.id)) {
+        context.fillStyle = level.palette.platform;
+        context.fillRect(region.x, region.y - 24, region.width, 24);
+      }
     });
   }
 
@@ -146,11 +155,11 @@ export class Renderer {
 
   drawObjects(state) {
     const context = this.context;
-    const instrument = state.objects.instrument;
-    const bobOffset = Math.sin(instrument.animationPhase) * 3;
+    const player = state.objects.player;
+    const bobOffset = Math.sin(player.animationPhase) * 3;
 
     context.save();
-    context.translate(instrument.x, instrument.y + bobOffset);
+    context.translate(player.x, player.y + bobOffset);
     context.fillStyle = GAME_CONFIG.instrument;
     context.fillRect(-48, -12, 96, 24);
     context.fillRect(-8, -60, 16, 48);
@@ -158,6 +167,29 @@ export class Renderer {
     context.arc(0, -64, 34, 0, Math.PI * 2);
     context.fill();
     context.restore();
+  }
+
+  drawInteractables(level, state) {
+    const context = this.context;
+    level.interactables.forEach((interactable) => {
+      context.save();
+      context.translate(interactable.x, interactable.y);
+      if (interactable.type === "equipment") {
+        context.fillStyle = state.equipmentActivated.has(interactable.id)
+          ? level.palette.lavaLight
+          : level.palette.accent;
+        context.fillRect(-18, -54, 36, 54);
+        context.beginPath();
+        context.arc(0, -62, 12, 0, Math.PI * 2);
+        context.fill();
+      } else {
+        context.fillStyle = interactable.type === "bridge-block"
+          ? level.palette.platform
+          : level.palette.wallDark;
+        context.fillRect(-24, -48, 48, 48);
+      }
+      context.restore();
+    });
   }
 
   drawInterface(level) {
@@ -170,6 +202,19 @@ export class Renderer {
     context.fillText(level.name, 48, 88);
     context.font = "400 16px system-ui";
     context.fillText("Press 1, 2, or 3 to change level", 48, 112);
+    context.fillText("WASD/Arrows — Move | E/Enter — Interact", 48, 136);
+  }
+
+  drawInteractionPrompt(state) {
+    if (!state.prompt) {
+      return;
+    }
+    const context = this.context;
+    context.fillStyle = "rgba(0, 0, 0, 0.75)";
+    context.fillRect(48, 156, 420, 38);
+    context.fillStyle = GAME_CONFIG.text;
+    context.font = "600 18px system-ui";
+    context.fillText(state.prompt.prompt, 64, 182);
   }
 
   drawGame(state) {
@@ -177,10 +222,12 @@ export class Renderer {
     this.clear();
     this.drawBackground(level);
     this.drawForeground(level);
-    this.drawRestrictedRegions(level);
-    this.drawSafePlatforms(level);
+    this.drawRestrictedRegions(level, state);
+    this.drawSafePlatforms(level, state);
     this.drawBoundaries(level);
     this.drawObjects(state);
+    this.drawInteractables(level, state);
     this.drawInterface(level);
+    this.drawInteractionPrompt(state);
   }
 }

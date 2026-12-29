@@ -21,8 +21,13 @@ export const LEVELS = Object.freeze([
       Object.freeze({ x: 900, y: 475, width: 270, height: 24 }),
     ]),
     restrictedRegions: Object.freeze([
-      Object.freeze({ x: 410, y: 530, width: 110, height: 190, type: "lava" }),
-      Object.freeze({ x: 780, y: 475, width: 120, height: 245, type: "chasm" }),
+      Object.freeze({ id: "lava-1", x: 410, y: 475, width: 110, height: 245, type: "lava" }),
+      Object.freeze({ id: "bridge-1", x: 780, y: 475, width: 120, height: 245, type: "bridge" }),
+    ]),
+    interactables: Object.freeze([
+      Object.freeze({ id: "equipment-1", x: 250, y: 475, type: "equipment", prompt: "E — Activate survey equipment" }),
+      Object.freeze({ id: "block-1", x: 610, y: 475, type: "block", prompt: "E — Inspect basalt block" }),
+      Object.freeze({ id: "bridge-block-1", x: 735, y: 475, type: "bridge-block", targetRegion: "bridge-1", prompt: "E — Complete incomplete bridge" }),
     ]),
     formations: Object.freeze(["stalactite", "column", "stalactite"]),
   }),
@@ -50,8 +55,13 @@ export const LEVELS = Object.freeze([
     ]),
     restrictedRegions: Object.freeze([
       Object.freeze({ x: 320, y: 475, width: 85, height: 245, type: "chasm" }),
-      Object.freeze({ x: 595, y: 475, width: 95, height: 245, type: "chasm" }),
+      Object.freeze({ id: "bridge-2", x: 595, y: 475, width: 95, height: 245, type: "bridge" }),
       Object.freeze({ x: 920, y: 475, width: 80, height: 245, type: "chasm" }),
+    ]),
+    interactables: Object.freeze([
+      Object.freeze({ id: "equipment-2", x: 220, y: 475, type: "equipment", prompt: "E — Activate survey equipment" }),
+      Object.freeze({ id: "block-2", x: 525, y: 475, type: "block", prompt: "E — Inspect basalt block" }),
+      Object.freeze({ id: "bridge-block-2", x: 555, y: 475, type: "bridge-block", targetRegion: "bridge-2", prompt: "E — Complete incomplete bridge" }),
     ]),
     formations: Object.freeze(["column", "stalactite", "column", "stalactite"]),
   }),
@@ -78,9 +88,14 @@ export const LEVELS = Object.freeze([
       Object.freeze({ x: 980, y: 475, width: 220, height: 24 }),
     ]),
     restrictedRegions: Object.freeze([
-      Object.freeze({ x: 240, y: 530, width: 100, height: 190, type: "lava" }),
-      Object.freeze({ x: 560, y: 475, width: 120, height: 245, type: "chasm" }),
-      Object.freeze({ x: 870, y: 530, width: 110, height: 190, type: "lava" }),
+      Object.freeze({ x: 240, y: 475, width: 100, height: 245, type: "lava" }),
+      Object.freeze({ id: "bridge-3", x: 560, y: 475, width: 120, height: 245, type: "bridge" }),
+      Object.freeze({ x: 870, y: 475, width: 110, height: 245, type: "lava" }),
+    ]),
+    interactables: Object.freeze([
+      Object.freeze({ id: "equipment-3", x: 180, y: 475, type: "equipment", prompt: "E — Activate survey equipment" }),
+      Object.freeze({ id: "block-3", x: 455, y: 475, type: "block", prompt: "E — Inspect basalt block" }),
+      Object.freeze({ id: "bridge-block-3", x: 515, y: 475, type: "bridge-block", targetRegion: "bridge-3", prompt: "E — Complete incomplete bridge" }),
     ]),
     formations: Object.freeze(["stalactite", "stalactite", "column", "stalactite"]),
   }),
